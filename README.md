@@ -1,5 +1,9 @@
 # Swift-Mermaid
 
+[![Release](https://img.shields.io/github/v/release/ThorFuchs/Swift-Mermaid)](https://github.com/ThorFuchs/Swift-Mermaid/releases/latest)
+[![CI](https://github.com/ThorFuchs/Swift-Mermaid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Mermaid/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 [Mermaid](https://mermaid.js.org) diagrams for SwiftUI, rendered by bundled
 Mermaid 12.3.0 into **vector PDF and SVG artwork**. Rendering uses a local,
 offscreen WebKit view; the SwiftUI view draws the resulting PDF natively.
@@ -155,17 +159,15 @@ have separate deadlines, rather than one end-to-end deadline. See the
 [security model](Documentation/SECURITY-MODEL.md) for details and limitations;
 report vulnerabilities using [SECURITY.md](SECURITY.md).
 
-## Related project
+## HTML compilation and native artwork
 
-[Swift-MD's development branch](https://github.com/ThorFuchs/Swift-MD/tree/feature/restore-compiler-cli)
-has an experimental, opt-in server-side adapter for `mermaid` code fences.
-It runs Pele 1.13.0 in
-an explicitly configured local Node process and emits validated SVG into HTML;
+[Swift-MD](https://github.com/ThorFuchs/Swift-MD) provides an opt-in adapter for `mermaid` code fences.
+Its Pele renderer runs through JavaScriptCore on Apple platforms or an explicitly configured local Node process on Linux, and emits validated SVG into HTML;
 Swift-Mermaid uses Mermaid 12.3.0 in WebKit and produces PDF artwork. Eight
 basic diagram examples are exercised by both projects, but their supported
 syntax, rendering and error behavior can differ. Swift-MD disables links and
 images, fixes its Gantt clock and limits source to 16,384 UTF-8 bytes; see its
-[adapter documentation](https://github.com/ThorFuchs/Swift-MD/blob/feature/restore-compiler-cli/Adapters/SwiftMDBlocks/README.md)
+[adapter documentation](https://github.com/ThorFuchs/Swift-MD/blob/main/Adapters/SwiftMDBlocks/README.md)
 for its current security and resource limits.
 
 ## Documentation
@@ -190,3 +192,19 @@ Swift-Mermaid is licensed under [Apache-2.0](LICENSE). The bundled Mermaid is
 MIT-licensed; see [Licenses/Mermaid-LICENSE](Licenses/Mermaid-LICENSE) and
 [NOTICE](NOTICE). The bundled JavaScript retains upstream third-party license
 notices.
+
+## Related projects
+
+Independent public libraries in the Swift document and publishing ecosystem. The links describe related capabilities, not mandatory package dependencies.
+
+| Project | Focus |
+| --- | --- |
+| [Swift-GFM](https://github.com/ThorFuchs/Swift-GFM) | GFM parsing, typed Markdown ASTs, source positions and rendering. |
+| [Swift-MD](https://github.com/ThorFuchs/Swift-MD) | Markdown-to-HTML compilation and document export adapters. |
+| [Swift-MD-Adapters](https://github.com/ThorFuchs/Swift-MD-Adapters) | Generated SwiftPM distribution of SwiftMD adapters. |
+| [Swift-HTML](https://github.com/ThorFuchs/Swift-HTML) | HTML parsing, querying and DOM transformation. |
+| [Swift-Highlight](https://github.com/ThorFuchs/Swift-Highlight) | Source-code tokenization, HTML and native text highlighting. |
+| [Swift-KaTeX](https://github.com/ThorFuchs/Swift-KaTeX) | TeX formula rendering and SwiftUI vector PDF artwork. |
+| [Swift-Math-Engine](https://github.com/ThorFuchs/Swift-Math-Engine) | Native mathematical notation, layout and export engine (in development). |
+| [Swift-Typst](https://github.com/ThorFuchs/Swift-Typst) | Embedded Typst compilation and PDF generation. |
+| [SwiftUI-SpeechWaveform](https://github.com/ThorFuchs/SwiftUI-SpeechWaveform) | Native SwiftUI waveform for read-aloud and audio playback. |
