@@ -13,6 +13,7 @@ import AppKit
 /// - Calls are serialized: one render at a time owns the page.
 @MainActor final class WebRenderHost: NSObject, WKNavigationDelegate {
     enum Failure: Error, Sendable { case load(String), timeout, badResult }
+    typealias View = WKWebView
 
     private let page: URL
     private let readAccess: URL
@@ -28,6 +29,7 @@ import AppKit
         let deadline: Task<Void, Never>
     }
     private var waiters: [Waiter] = []
+    private var unloadWhenIdle = false
 
     init(page: URL, readAccess: URL) {
         self.page = page
@@ -42,6 +44,25 @@ import AppKit
         let view = try await loadedView()
         try Task.checkCancellation()
         return try await body(view)
+    }
+
+    /// Runs `body` with exclusive use of the page across several operations.
+    ///
+    /// `body` receives a function that returns the loaded page, loading a new
+    /// one if an earlier operation discarded it after a timeout.
+    func exclusiveSession<T>(queueTimeout: Duration = .seconds(60), _ body: (() async throws -> WKWebView) async throws -> T) async throws -> T {
+        try await acquire(timeout: queueTimeout)
+        defer { release() }
+        try Task.checkCancellation()
+        return try await body {
+            try Task.checkCancellation()
+            return try await self.loadedView()
+        }
+    }
+
+    /// Releases the page now, or when the current and queued operations finish.
+    func unload() {
+        if busy { unloadWhenIdle = true } else { discard() }
     }
 
     private func acquire(timeout: Duration) async throws {
@@ -70,7 +91,11 @@ import AppKit
     }
 
     private func release() {
-        guard !waiters.isEmpty else { busy = false; return }
+        guard !waiters.isEmpty else {
+            busy = false
+            if unloadWhenIdle { unloadWhenIdle = false; discard() }
+            return
+        }
         let waiter = waiters.removeFirst()
         waiter.deadline.cancel()
         waiter.continuation.resume()
