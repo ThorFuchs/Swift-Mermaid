@@ -50,7 +50,7 @@ import AppKit
     ///
     /// `body` receives a function that returns the loaded page, loading a new
     /// one if an earlier operation discarded it after a timeout.
-    func exclusiveSession<T>(queueTimeout: Duration = .seconds(60), _ body: (() async throws -> WKWebView) async throws -> T) async throws -> T {
+    func exclusiveSession<T>(queueTimeout: Duration = .seconds(60), _ body: (@MainActor () async throws -> WKWebView) async throws -> T) async throws -> T {
         try await acquire(timeout: queueTimeout)
         defer { release() }
         try Task.checkCancellation()
