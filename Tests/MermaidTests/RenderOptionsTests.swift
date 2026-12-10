@@ -135,7 +135,7 @@ extension WebKitTestSuite {
         #expect(bIDs.allSatisfy { $0 == "second" || $0.hasPrefix("second-") })
         #expect(a.svg.hasPrefix(#"<svg id="first""#) || a.svg.contains(#" id="first""#))
         // Every internal reference points at an ID in the same SVG.
-        let refs = try NSRegularExpression(pattern: #"url\(["']?#([^)"']+)["']?\)|href="#([^"]+)""#)
+        let refs = try NSRegularExpression(pattern: ##"url\(["']?#([^)"']+)["']?\)|href="#([^"]+)""##)
         let ids = Set(aIDs)
         for match in refs.matches(in: a.svg, range: NSRange(a.svg.startIndex..., in: a.svg)) {
             let range = match.range(at: 1).location != NSNotFound ? match.range(at: 1) : match.range(at: 2)
