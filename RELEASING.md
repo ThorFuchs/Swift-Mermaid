@@ -12,4 +12,10 @@
 
 To update Mermaid, run `Scripts/update-upstream.sh <exact-version>`, follow its
 instructions, and review the resulting diff. The script reports the upstream
-publication date; it does not enforce the two-week waiting period.
+publication date; it does not enforce the two-week waiting period. It updates
+the npm lockfile in `Scripts/upstream`, the bundle, `Upstream.json`, and the
+licence inventory in `Licenses/THIRD-PARTY.md` and `Licenses/third-party.json`.
+Review new components and licences in the inventory diff. Run
+`Scripts/update-upstream.sh --notices` to regenerate only the notices from the
+committed lockfile. Bump `MermaidRenderer.engineVersion` whenever the bundled
+Mermaid or `render.js` changes in a way that can alter output.

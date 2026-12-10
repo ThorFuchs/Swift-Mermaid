@@ -60,7 +60,7 @@ Add `https://github.com/ThorFuchs/Swift-Mermaid.git` in Xcode and select the
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ThorFuchs/Swift-Mermaid.git", from: "0.1.5"),
+    .package(url: "https://github.com/ThorFuchs/Swift-Mermaid.git", from: "0.2.0"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
@@ -85,6 +85,7 @@ let artwork = try await MermaidRenderer.shared.render(source, dark: true)
 artwork.pdf   // one-page vector PDF, for export or printing
 artwork.svg   // SVG markup from the same render
 artwork.size  // natural size in points
+artwork.png(scale: 2)  // transparent sRGB PNG that keeps the size in points
 ```
 
 For an editor, pass either the current `String` or a binding. The view
@@ -120,10 +121,49 @@ renderer. The built-in themes are `.default`, `.dark`, `.forest`, and
 it is also called for cached results, but not for cancelled renders.
 
 The shared renderer serializes requests and caches successful renders and
-parse errors by source and appearance. You can also create a separate
-`MermaidRenderer` with its own host and cache. Renderer APIs are main-actor
-isolated. `render` throws `MermaidError` for invalid input or engine failures,
-and `CancellationError` if the task is cancelled.
+parse errors by the exact UTF-8 bytes of the source and all render options.
+You can also create a separate `MermaidRenderer` with its own host and cache,
+but keep it for the life of the app or document: starting WebKit costs far more
+than rendering a diagram. Call `prewarm()` early to pay that cost before the
+first diagram, and `reset()` under memory pressure. Renderer APIs are
+main-actor isolated. `render` throws `MermaidError` for invalid input, invalid
+options or engine failures, and `CancellationError` if the task is cancelled.
+A parse error carries a `MermaidDiagnostic` with Mermaid's message and, when
+Mermaid reports one, the line and column in your source; `detectType(_:)`
+names a diagram's type, or an unsupported one such as `zenuml`, without
+rendering it.
+
+### Styling, IDs and reproducible output
+
+Pass `MermaidRenderOptions` for full control:
+
+```swift
+var style = MermaidThemeVariables()
+style.primaryColor = "#e8f0fe"
+style.primaryBorderColor = "#1f6feb"
+style.lineColor = "#57606a"
+style.fontFamily = "Georgia, serif"
+
+var options = MermaidRenderOptions(theme: .custom(style))
+options.idPrefix = "figure-3"   // unique per diagram inlined in one HTML page
+options.htmlLabels = false      // SVG text labels for usvg/Typst and EPUB readers
+let artwork = try await MermaidRenderer.shared.render(source, options: options)
+```
+
+- **Deterministic output.** The same source and options produce byte-identical
+  SVG for a given `MermaidRenderer.engineVersion` on the same OS. The root SVG
+  ID is the prefix and every other ID is `<prefix>-<n>`; without a prefix, one
+  is derived from a digest of the input.
+- **App-defined style.** `MermaidTheme.custom(_:)` maps colors and fonts to
+  Mermaid's `base` theme; `.dark` and the other built-in themes remain
+  available as presets. `lockTheme` (default `true`) stops front matter and
+  `%%{init}%%` directives from changing the theme, theme CSS or fonts.
+  `MermaidView` follows the same default; use `.themeLocked(false)` for
+  diagrams that style themselves.
+- **Persistence.** `Artwork` is `Codable` and records its `engineVersion`;
+  `MermaidRenderer.contentKey(for:options:)` gives a stable SHA-256 key.
+- **Batches.** `render(batch:options:)` renders several diagrams in one turn of
+  the renderer and returns a result per diagram.
 
 By default, `MermaidView` follows the light or dark appearance and scales down
 to fit without scaling beyond the natural size. It offers **Show Source** and **Copy Source**
@@ -181,12 +221,18 @@ with links to the complete documentation for the bundled Mermaid version.
 See [CONTRIBUTING.md](CONTRIBUTING.md), [testing](Documentation/TESTING.md),
 [RELEASING.md](RELEASING.md), and [CHANGELOG.md](CHANGELOG.md). To update the
 bundled engine, run `Scripts/update-upstream.sh <exact-version>` and follow the
-release checklist. The script verifies npm's integrity and reports the upstream
-publication date; the maintainer checks the two-week waiting period manually.
+release checklist. The script pins Mermaid in an npm lockfile
+(`Scripts/upstream`), verifies npm's integrity, regenerates the licence
+inventory and reports the upstream publication date; the maintainer checks the
+two-week waiting period manually.
 
 ## License
 
 Swift-Mermaid is licensed under [Apache-2.0](LICENSE). The bundled Mermaid is
 MIT-licensed; see [Licenses/Mermaid-LICENSE](Licenses/Mermaid-LICENSE) and
-[NOTICE](NOTICE). The bundled JavaScript retains upstream third-party license
-notices.
+[NOTICE](NOTICE). `mermaid.min.js` also contains 75 third-party components,
+among them DOMPurify, d3, dagre-d3-es, cytoscape, KaTeX, dayjs, lodash-es,
+khroma, roughjs, Langium and elkjs. [Licenses/THIRD-PARTY.md](Licenses/THIRD-PARTY.md)
+lists every one with its bundled version and licence text
+([machine-readable](Licenses/third-party.json)). Apps that ship Swift-Mermaid
+must reproduce these notices, for example in an acknowledgements screen.

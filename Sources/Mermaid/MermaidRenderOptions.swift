@@ -24,7 +24,7 @@ public struct MermaidRenderOptions: Hashable, Sendable {
     /// is embedded inline in the same HTML page its own prefix so the IDs and
     /// the diagrams' stylesheets don't collide. A prefix has 1 to 64 ASCII
     /// letters, digits, `-` or `_`, and starts with a letter so it's a valid
-    /// CSS ID selector; see ``isValidIDPrefix(_:)``.
+    /// CSS ID selector; see ``MermaidRenderOptions/isValidIDPrefix(_:)``.
     ///
     /// The derived prefix is `mermaid-` followed by 16 hexadecimal digits of
     /// a SHA-256 digest of the source and the other options, so different
