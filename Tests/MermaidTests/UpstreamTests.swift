@@ -25,5 +25,36 @@ import Testing
             #expect(digest == sha, "\(path)")
         }
     }
+
+    /// The licence inventory covers the bundled build and every component has its licence text.
+    @Test func thirdPartyNoticesMatchTheBundle() throws {
+        let licenses = Self.root.appending(path: "Licenses")
+        let inventory = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: licenses.appending(path: "third-party.json"))) as? [String: Any])
+        let upstream = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: Self.root.appending(path: "Upstream.json"))) as? [String: Any])
+        let lock = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: Self.root.appending(path: "Scripts/upstream/package-lock.json"))) as? [String: Any])
+        let locked = try #require((lock["packages"] as? [String: Any])?["node_modules/mermaid"] as? [String: Any])
+        let source = try #require(inventory["generatedFrom"] as? [String: Any])
+        #expect(source["version"] as? String == MermaidRenderer.mermaidVersion)
+        #expect(source["npmIntegrity"] as? String == upstream["npmIntegrity"] as? String)
+        #expect(locked["integrity"] as? String == upstream["npmIntegrity"] as? String)
+        #expect(locked["version"] as? String == MermaidRenderer.mermaidVersion)
+
+        let components = try #require(inventory["components"] as? [[String: Any]])
+        let notices = try String(contentsOf: licenses.appending(path: "THIRD-PARTY.md"), encoding: .utf8)
+        var names: Set<String> = []
+        for component in components {
+            let name = try #require(component["name"] as? String)
+            let version = try #require(component["version"] as? String)
+            names.insert(name)
+            #expect(notices.contains("\n## \(name) \(version)\n"), "\(name) \(version) has a section")
+            #expect((component["files"] as? [String])?.isEmpty == false, "\(name) has a licence text")
+            #expect((component["license"] as? String)?.isEmpty == false)
+            #expect((component["integrity"] as? String)?.hasPrefix("sha512-") == true)
+        }
+        for required in ["mermaid", "@mermaid-js/parser", "dompurify", "katex", "cytoscape", "d3", "d3-selection",
+                         "dagre-d3-es", "dayjs", "lodash-es", "khroma", "roughjs", "langium", "chevrotain", "marked", "elkjs"] {
+            #expect(names.contains(required), "\(required) is listed")
+        }
+    }
     #endif
 }
