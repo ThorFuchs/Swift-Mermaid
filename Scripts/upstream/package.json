@@ -1,0 +1,7 @@
+{
+  "name": "swift-mermaid-upstream",
+  "private": true,
+  "dependencies": {
+    "mermaid": "12.3.0"
+  }
+}

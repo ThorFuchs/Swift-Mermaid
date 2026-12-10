@@ -3,4 +3,6 @@ Copyright 2026 Thor Fuchs
 
 This product bundles mermaid 12.3.0, distributed under the MIT License.
 Its license is kept in Licenses/Mermaid-LICENSE.
-The bundled JavaScript also contains upstream notices for third-party components.
+The bundled JavaScript also contains third-party components. Each of them,
+with its version and license text, is listed in Licenses/THIRD-PARTY.md
+(machine-readable: Licenses/third-party.json).
