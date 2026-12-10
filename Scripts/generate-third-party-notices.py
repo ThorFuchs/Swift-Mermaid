@@ -121,7 +121,7 @@ def licence_files(name, version, work):
         for member in sorted(archive.getmembers(), key=lambda m: m.name):
             parts = member.name.split("/")
             if member.isfile() and len(parts) == 2 and LICENSE_FILE.match(parts[1]) and not CODE_FILE.search(parts[1]):
-                texts.append((parts[1], archive.extractfile(member).read().decode("utf-8", "replace").strip()))
+                texts.append((parts[1], archive.extractfile(member).read().decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n").strip()))
     manifest = json.loads(npm("view", f"{name}@{version}", "license", "repository.url", "homepage", "author", "--json") or "{}")
     if isinstance(manifest, str):
         manifest = {"license": manifest}
