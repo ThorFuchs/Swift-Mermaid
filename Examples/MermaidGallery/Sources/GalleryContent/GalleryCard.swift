@@ -57,6 +57,7 @@ public struct GalleryCard: View {
                 RoundedRectangle(cornerRadius: 18)
                     .fill(Color(red: 0.976, green: 0.977, blue: 0.988))
                 MermaidView(source, renderer: renderer, theme: .default)
+                    .themeLocked(false)
                     .resizable()
                     .onRender(onRender)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
