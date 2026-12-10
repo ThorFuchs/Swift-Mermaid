@@ -38,3 +38,19 @@ The app is responsible for selecting the destination and handling file errors.
 SVG isn't a general-purpose sanitized HTML fragment, and support for fonts and
 SVG features varies by destination. See <doc:SecurityAndLimits> before
 embedding it in another context.
+
+## Export a bitmap
+
+``Artwork/png(scale:)`` rasterizes the PDF into a PNG image in the sRGB color
+space with a transparent background. Its resolution metadata keeps the
+artwork's size in points, so a scale of `2` gives a sharp image that word
+processors and presentation apps place at the same size as the PDF. Use it for
+destinations that don't accept vector images.
+
+## Choose a format for other renderers
+
+The PDF is the most faithful format for print, Typst and office documents. The
+SVG suits HTML; give each inline SVG its own ID prefix. For SVG consumers
+without HTML support, such as usvg or EPUB readers, render with
+``MermaidRenderOptions/htmlLabels`` set to `false`. See
+<doc:StylingAndDeterminism> for options, styling and persistent caching.

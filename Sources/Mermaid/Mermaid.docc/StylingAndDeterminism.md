@@ -1,0 +1,87 @@
+# Styling, IDs and reproducible output
+
+Give diagrams an app-defined style, embed several SVGs in one page, and reuse
+rendered artwork.
+
+## Render with options
+
+``MermaidRenderOptions`` collects everything that affects a render: the
+``MermaidTheme``, the SVG ID prefix, whether the source may change the theme,
+and whether labels may use HTML. Pass the options to
+``MermaidRenderer/render(_:options:)``. The shorter `render(_:dark:)` and
+`render(_:theme:)` methods use default options with the given theme.
+
+```swift
+import Foundation
+import Mermaid
+
+@MainActor
+func renderFigure(_ source: String, number: Int) async throws -> Artwork {
+    var style = MermaidThemeVariables()
+    style.primaryColor = "#e8f0fe"
+    style.primaryBorderColor = "#1f6feb"
+    style.primaryTextColor = "#1b1f24"
+    style.lineColor = "#57606a"
+    style.fontFamily = "Georgia, serif"
+    style.fontSize = 14
+
+    var options = MermaidRenderOptions(theme: .custom(style))
+    options.idPrefix = "figure-\(number)"
+    options.htmlLabels = false
+    return try await MermaidRenderer.shared.render(source, options: options)
+}
+```
+
+## Use the app's style
+
+``MermaidTheme/custom(_:)`` uses Mermaid's `base` theme with the colors and
+fonts in ``MermaidThemeVariables``. Mermaid derives the colors you leave unset.
+For a dark page, set ``MermaidThemeVariables/darkMode`` and dark colors, or use
+the built-in ``MermaidTheme/dark`` theme as a preset.
+
+By default, ``MermaidRenderOptions/lockTheme`` is `true`: Mermaid ignores
+`theme`, `themeVariables`, `themeCSS`, `fontFamily`, `darkMode` and `look` in
+the diagram's front matter and `%%{init}%%` directives, so every diagram in a
+document has the app's style. Other settings in the source, such as layout
+options, still apply. Set `lockTheme` to `false`, or use
+``MermaidView/themeLocked(_:)``, for diagrams that should style themselves.
+
+## Embed several SVGs in one page
+
+Each SVG contains IDs, and its stylesheet is scoped to the root ID. The root
+element's ID is the prefix, and every other ID has the form `<prefix>-<n>`.
+When diagrams are inlined into the same HTML page, give each a distinct
+``MermaidRenderOptions/idPrefix``. If you leave it `nil`, the renderer derives a
+prefix from a digest of the source and options, so different diagrams get
+different prefixes. IDs don't matter when the SVG is used as an `<img>` source.
+
+## Rely on reproducible output
+
+Rendering is deterministic: the same source and options produce byte-identical
+SVG with the same ``MermaidRenderer/engineVersion`` on the same operating
+system. WebKit's text measurement can change with the operating system, which
+can change layout. The PDF has the same geometry as the SVG, but its bytes can
+contain metadata such as a creation date.
+
+To persist artwork, encode ``Artwork`` with any `Encoder` and store it under
+``MermaidRenderer/contentKey(for:options:)``. That key is a SHA-256 digest of the
+engine version, the options and the exact UTF-8 bytes of the source. When
+reading artwork back, discard it if its ``Artwork/engineVersion`` differs from
+``MermaidRenderer/engineVersion``.
+
+## Produce SVG for renderers without HTML
+
+Mermaid normally draws labels as HTML inside SVG `foreignObject` elements.
+Many SVG consumers, including usvg (used by Typst) and many EPUB readers,
+don't support that. Set ``MermaidRenderOptions/htmlLabels`` to `false` to get
+labels as SVG text; the source then can't turn HTML labels back on. Event
+modeling diagrams always use HTML labels. The PDF and ``Artwork/png(scale:)``
+work everywhere and don't depend on this option.
+
+## Topics
+
+### Options and styles
+
+- ``MermaidRenderOptions``
+- ``MermaidTheme``
+- ``MermaidThemeVariables``

@@ -6,4 +6,5 @@
 
 - ``parse(_:)``
 - ``tooLong``
+- ``invalidOptions(_:)``
 - ``engine(_:)``

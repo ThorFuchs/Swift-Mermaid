@@ -13,6 +13,11 @@
 
 - ``resizable()``
 
+### Rendering options
+
+- ``themeLocked(_:)``
+- ``htmlLabels(_:)``
+
 ### Observing renders
 
 - ``onRender(_:)``

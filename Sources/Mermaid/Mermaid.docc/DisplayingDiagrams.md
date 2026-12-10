@@ -45,6 +45,12 @@ the source. Provide surrounding context or an explanatory description when the
 source alone doesn't adequately describe a diagram.
 
 By default, the diagram uses Mermaid's default theme in light appearance and
-its dark theme in dark appearance. Pass a fixed ``MermaidTheme`` to override
-that choice. The PDF background is transparent; dark artwork is intended for a
-dark background.
+its dark theme in dark appearance. Pass a fixed ``MermaidTheme``, including an
+app-defined ``MermaidTheme/custom(_:)`` style, to override that choice. The PDF
+background is transparent; dark artwork is intended for a dark background.
+
+Theme settings in the diagram source are ignored by default, so the view's
+theme always applies. Use ``MermaidView/themeLocked(_:)`` with `false` for
+diagrams that carry their own colors, and ``MermaidView/htmlLabels(_:)`` to
+match artwork rendered elsewhere with HTML labels turned off. See
+<doc:StylingAndDeterminism>.

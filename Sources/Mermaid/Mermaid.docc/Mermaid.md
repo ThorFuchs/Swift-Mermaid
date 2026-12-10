@@ -27,6 +27,7 @@ Swift 6.4 tools, SwiftUI, and WebKit. It doesn't support Linux or tvOS.
 - <doc:GettingStarted>
 - <doc:DisplayingDiagrams>
 - <doc:RenderingAndExport>
+- <doc:StylingAndDeterminism>
 - <doc:ErrorsAndCaching>
 - <doc:SecurityAndLimits>
 
@@ -73,6 +74,13 @@ Swift 6.4 tools, SwiftUI, and WebKit. It doesn't support Linux or tvOS.
 
 - ``MermaidView``
 - ``MermaidRenderer``
+- ``MermaidRenderOptions``
 - ``MermaidTheme``
+- ``MermaidThemeVariables``
 - ``Artwork``
+
+### Errors and diagnostics
+
 - ``MermaidError``
+- ``MermaidDiagnostic``
+- ``MermaidDiagramType``
