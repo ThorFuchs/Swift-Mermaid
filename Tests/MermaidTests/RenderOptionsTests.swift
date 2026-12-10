@@ -97,9 +97,9 @@ import Testing
 
 extension WebKitTestSuite {
 @MainActor @Suite(.serialized) struct RenderOptionsRendering {
-    static let flowchart = "flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n  B -->|no| A"
-    static let classes = "classDiagram\n  class Library {\n    +String id\n    +open()\n  }\n  Library <|-- Corpus"
-    static let sequence = "sequenceDiagram\n  participant U as User\n  U->>A: Question\n  A-->>U: Answer\n  Note over U,A: Done"
+    nonisolated static let flowchart = "flowchart LR\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n  B -->|no| A"
+    nonisolated static let classes = "classDiagram\n  class Library {\n    +String id\n    +open()\n  }\n  Library <|-- Corpus"
+    nonisolated static let sequence = "sequenceDiagram\n  participant U as User\n  U->>A: Question\n  A-->>U: Answer\n  Note over U,A: Done"
 
     static func ids(_ svg: String) -> [String] {
         let regex = try! NSRegularExpression(pattern: #"\sid="([^"]+)""#)
