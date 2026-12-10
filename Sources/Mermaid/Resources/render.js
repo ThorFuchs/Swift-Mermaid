@@ -1,30 +1,227 @@
+// SPDX-License-Identifier: Apache-2.0
 // Called with arguments only (callAsyncJavaScript); the diagram source is never part of the script.
-let counter = 0;
-window.renderMermaid = async function (source, theme, fontFamily) {
-  const box = document.getElementById('box');
-  box.textContent = '';
-  mermaid.initialize({
+'use strict';
+
+// Keys that diagram source (front matter or %%{init}%% directives) may not change.
+// Mermaid's own defaults come first; the rest are added when the theme is locked.
+const BASE_SECURE = ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'suppressErrorRendering', 'maxEdges'];
+const THEME_SECURE = ['theme', 'themeVariables', 'themeCSS', 'fontFamily', 'darkMode', 'look'];
+
+// Mermaid's directive pattern (mermaid 12.3.0, removeDirectives); used only to map error positions.
+const DIRECTIVE = /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*))?\s*(?:}%{2})?/gi;
+const COMMENT = /^\s*%%(?!{)[^\n]+\n?/gm;
+const FRONT_MATTER = /^([ \t]*)---[ \t]*\n[\s\S]*?\n\1---[ \t]*(?:\n|$)/;
+
+// WebKit may pass Swift booleans as numbers.
+function flag(value) {
+  if (value === true || value === 1) { return true; }
+  if (value === false || value === 0) { return false; }
+  return undefined;
+}
+
+function configure(options) {
+  const fontFamily = options.fontFamily;
+  const themeVariables = Object.assign({ background: 'transparent', fontFamily: fontFamily }, options.themeVariables || {});
+  const config = {
     startOnLoad: false,
     securityLevel: 'strict',
-    theme: theme,
-    themeVariables: { background: 'transparent', fontFamily: fontFamily },
+    theme: options.theme,
+    themeVariables: themeVariables,
     fontFamily: fontFamily,
     deterministicIds: true,
     deterministicIDSeed: 'swift-mermaid',
+    handDrawnSeed: 1,
     maxTextSize: 50000,
     maxEdges: 2000,
-  });
-  const id = 'swift-mermaid-' + (++counter);
+    secure: BASE_SECURE.concat(flag(options.lockTheme) === false ? [] : THEME_SECURE),
+  };
+  const darkMode = flag(options.darkMode);
+  if (darkMode !== undefined) {
+    config.darkMode = darkMode;
+    themeVariables.darkMode = darkMode;
+  }
+  const htmlLabels = flag(options.htmlLabels);
+  if (htmlLabels !== undefined) {
+    config.htmlLabels = htmlLabels;
+    config.flowchart = { htmlLabels: htmlLabels };
+    // User journeys place task text in foreignObject unless told otherwise.
+    if (!htmlLabels) { config.journey = { textPlacement: 'tspan' }; }
+    config.secure.push('htmlLabels');
+  }
+  mermaid.initialize(config);
+}
+
+// Returns, for each character of Mermaid's cleaned text, its original 1-based line and column.
+function cleanedPositions(source) {
+  let text = source.replace(/\r\n?/g, '\n');
+  let line = 1;
+  const fm = FRONT_MATTER.exec(text);
+  if (fm) {
+    line += (fm[0].match(/\n/g) || []).length;
+    text = text.slice(fm[0].length);
+  }
+  let chars = [];
+  let col = 1;
+  for (const ch of text) {
+    chars.push({ ch: ch, line: line, col: col });
+    if (ch === '\n') { line += 1; col = 1; } else { col += 1; }
+  }
+  const remove = function (pattern) {
+    const joined = chars.map(function (c) { return c.ch; }).join('');
+    const keep = new Array(chars.length).fill(true);
+    const units = [];
+    let offset = 0;
+    for (const c of chars) { units.push(offset); offset += c.ch.length; }
+    pattern.lastIndex = 0;
+    let m;
+    while ((m = pattern.exec(joined)) !== null) {
+      if (m[0].length === 0) { pattern.lastIndex += 1; continue; }
+      const end = m.index + m[0].length;
+      for (let i = 0; i < units.length; i++) { if (units[i] >= m.index && units[i] < end) { keep[i] = false; } }
+    }
+    chars = chars.filter(function (_, i) { return keep[i]; });
+  };
+  remove(DIRECTIVE);
+  remove(COMMENT);
+  while (chars.length && /\s/.test(chars[0].ch)) { chars.shift(); }
+  return chars;
+}
+
+// Maps a 1-based line and column in Mermaid's cleaned text back to the caller's source.
+function originalPosition(source, line, column) {
+  const chars = cleanedPositions(source);
+  let current = 1;
+  let index = 0;
+  while (index < chars.length && current < line) {
+    if (chars[index].ch === '\n') { current += 1; }
+    index += 1;
+  }
+  if (current !== line) { return { line: line, column: column }; }
+  const target = index + Math.max(0, (column || 1) - 1);
+  const c = chars[Math.min(target, chars.length - 1)];
+  if (!c) { return { line: line, column: column }; }
+  if (target >= chars.length) { return { line: c.line, column: column === undefined ? undefined : c.col + 1 }; }
+  return { line: c.line, column: column === undefined ? undefined : c.col };
+}
+
+function detect(source) {
+  try { return mermaid.detectType(source); } catch (e) { return null; }
+}
+
+// Extracts a 1-based position from Mermaid's jison (hash.loc) or Langium (result) errors.
+function diagnostic(error, source) {
+  const message = String(error && error.message ? error.message : error);
+  let line;
+  let column;
+  const loc = error && error.hash && error.hash.loc;
+  if (loc && Number.isInteger(loc.first_line)) {
+    line = loc.first_line;
+    if (Number.isInteger(loc.first_column)) { column = loc.first_column + 1; }
+  } else if (error && error.result) {
+    const lexer = (error.result.lexerErrors || [])[0];
+    const parser = (error.result.parserErrors || [])[0];
+    if (lexer && Number.isInteger(lexer.line)) {
+      line = lexer.line;
+      column = Number.isInteger(lexer.column) ? lexer.column : undefined;
+    } else if (parser && parser.token && Number.isInteger(parser.token.startLine)) {
+      line = parser.token.startLine;
+      column = Number.isInteger(parser.token.startColumn) ? parser.token.startColumn : undefined;
+    }
+  }
+  const result = { message: message };
+  if (line !== undefined && line > 0) {
+    const mapped = originalPosition(source, line, column);
+    result.line = mapped.line;
+    if (mapped.column !== undefined) { result.column = mapped.column; }
+  }
+  const type = detect(source);
+  if (type) { result.diagramType = type; }
+  return result;
+}
+
+// Renames every ID below the root to `<prefix>-<n>` in document order and rewrites references.
+// Mermaid's own IDs embed page-global counters and random values, so they differ between renders.
+function scopeIdentifiers(svg, prefix) {
+  svg.setAttribute('id', prefix);
+  const renamed = new Map();
+  for (const element of Array.from(svg.querySelectorAll('[id]'))) {
+    const id = element.getAttribute('id');
+    if (!renamed.has(id)) { renamed.set(id, prefix + '-' + (renamed.size + 1)); }
+    element.setAttribute('id', renamed.get(id));
+  }
+  if (renamed.size === 0) { return; }
+  const escape = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  const ids = Array.from(renamed.keys()).sort(function (a, b) { return b.length - a.length; }).map(escape).join('|');
+  const urlRef = new RegExp('url\\((["\']?)#(' + ids + ')\\1\\)', 'g');
+  // Skip IDs that could be mistaken for hexadecimal colours in CSS.
+  const cssIds = Array.from(renamed.keys()).filter(function (id) { return !/^[0-9a-f]{3,8}$/i.test(id); })
+    .sort(function (a, b) { return b.length - a.length; }).map(escape).join('|');
+  const cssRef = cssIds ? new RegExp('#(' + cssIds + ')(?![\\w-])', 'g') : null;
+  const fix = function (value) {
+    return value.replace(urlRef, function (_, q, id) { return 'url(' + q + '#' + renamed.get(id) + q + ')'; });
+  };
+  for (const element of [svg].concat(Array.from(svg.querySelectorAll('*')))) {
+    for (const attribute of Array.from(element.attributes)) {
+      const name = attribute.name;
+      let value = attribute.value;
+      if ((name === 'href' || name === 'xlink:href') && value.startsWith('#') && renamed.has(value.slice(1))) {
+        value = '#' + renamed.get(value.slice(1));
+      } else if (name === 'aria-labelledby' || name === 'aria-describedby') {
+        value = value.split(/\s+/).map(function (id) { return renamed.get(id) || id; }).join(' ');
+      } else if (value.indexOf('url(') !== -1) {
+        value = fix(value);
+      }
+      if (value !== attribute.value) { element.setAttributeNS(attribute.namespaceURI, name, value); }
+    }
+  }
+  for (const style of Array.from(svg.querySelectorAll('style'))) {
+    let css = fix(style.textContent);
+    if (cssRef) { css = css.replace(cssRef, function (_, id) { return '#' + renamed.get(id); }); }
+    style.textContent = css;
+  }
+}
+
+// Mermaid and its layout libraries call Math.random; reseed it before every render.
+let randomState = 0;
+Math.random = function () {
+  randomState = (randomState + 0x6D2B79F5) | 0;
+  let t = randomState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+function reseed() { randomState = 0x5eed; }
+
+function clearScratch(id) {
+  for (const candidate of [id, 'd' + id, 'i' + id]) {
+    const node = document.getElementById(candidate);
+    if (node && node.parentNode) { node.parentNode.removeChild(node); }
+  }
+}
+
+// options: { id, theme, themeVariables, darkMode, fontFamily, lockTheme, htmlLabels }
+window.renderMermaid = async function (source, options) {
+  const box = document.getElementById('box');
+  box.textContent = '';
+  try {
+    configure(options);
+  } catch (e) {
+    return { optionsError: String(e && e.message ? e.message : e) };
+  }
+  const id = options.id;
+  reseed();
   try {
     await mermaid.parse(source);
     const { svg } = await mermaid.render(id, source);
     box.innerHTML = svg;
   } catch (e) {
-    document.querySelectorAll('[id^="d' + id + '"], #' + id).forEach(function (n) { n.remove(); });
-    return { error: String(e && e.message ? e.message : e) };
+    clearScratch(id);
+    box.textContent = '';
+    return { error: diagnostic(e, source) };
   }
   const el = box.querySelector('svg');
-  if (!el) { return { error: 'no diagram produced' }; }
+  if (!el) { return { error: { message: 'no diagram produced' } }; }
+  scopeIdentifiers(el, id);
   const vb = el.viewBox && el.viewBox.baseVal;
   if (vb && vb.width > 0 && vb.height > 0) {
     el.setAttribute('width', String(Math.ceil(vb.width)));
@@ -35,4 +232,30 @@ window.renderMermaid = async function (source, theme, fontFamily) {
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, width: Math.ceil(r.width), height: Math.ceil(r.height),
            svg: new XMLSerializer().serializeToString(el) };
+};
+
+// Returns Mermaid's diagram identifier, or the first keyword of an unregistered type.
+window.detectMermaidType = function (source) {
+  configure({ theme: 'default', fontFamily: 'sans-serif', lockTheme: true });
+  const type = detect(source);
+  if (type) { return { type: type, supported: true }; }
+  const chars = cleanedPositions(source).map(function (c) { return c.ch; }).join('');
+  const keyword = /^[A-Za-z][\w-]*/.exec(chars);
+  return keyword ? { type: keyword[0], supported: false } : {};
+};
+
+// Evaluates Mermaid's renderers and layout once so the first real diagram is faster.
+window.prewarmMermaid = async function (fontFamily) {
+  const box = document.getElementById('box');
+  configure({ theme: 'default', fontFamily: fontFamily, lockTheme: true });
+  const id = 'swift-mermaid-prewarm';
+  try {
+    await mermaid.render(id, 'flowchart LR\n  A[Warm] --> B[Up]');
+  } catch (e) {
+    clearScratch(id);
+    return { error: String(e && e.message ? e.message : e) };
+  }
+  clearScratch(id);
+  box.textContent = '';
+  return { ready: true };
 };
