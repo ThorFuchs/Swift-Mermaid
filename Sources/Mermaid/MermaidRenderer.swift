@@ -310,7 +310,7 @@ import Foundation
     }
 
     /// Renders one request on the page; never throws except through the result.
-    private func draw(_ request: Request, in view: () async throws -> WebRenderHost.View) async -> Result<Artwork, any Error> {
+    private func draw(_ request: Request, in view: @MainActor () async throws -> WebRenderHost.View) async -> Result<Artwork, any Error> {
         do {
             return .success(try await drawArtwork(request, in: try await view()))
         } catch is CancellationError {
