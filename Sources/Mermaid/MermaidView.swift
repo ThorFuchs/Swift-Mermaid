@@ -16,6 +16,8 @@ public struct MermaidView: View {
     private let renderer: MermaidRenderer
     private let theme: MermaidTheme?
     private var allowsUpscaling = false
+    private var lockTheme = true
+    private var usesHTMLLabels = true
     private var renderAction: (@MainActor (Result<Artwork, any Error>) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
     @State private var state: Phase = .rendering
@@ -65,6 +67,33 @@ public struct MermaidView: View {
         return view
     }
 
+    /// Sets whether the diagram source may change the theme.
+    ///
+    /// By default the view's theme always applies, and Mermaid ignores theme
+    /// settings in front matter and `%%{init}%%` directives. Pass `false` to let
+    /// the source style itself, for example for diagrams that carry their own
+    /// colors. See ``MermaidRenderOptions/lockTheme``.
+    /// - Parameter locked: Whether the source is prevented from changing the theme.
+    /// - Returns: A view that renders with the given setting.
+    public func themeLocked(_ locked: Bool) -> MermaidView {
+        var view = self
+        view.lockTheme = locked
+        return view
+    }
+
+    /// Sets whether Mermaid may render labels as HTML.
+    ///
+    /// See ``MermaidRenderOptions/htmlLabels``. The view displays the PDF, which
+    /// supports HTML labels; turn them off to match artwork rendered elsewhere
+    /// with the same options.
+    /// - Parameter enabled: Whether labels may be HTML inside `foreignObject` elements.
+    /// - Returns: A view that renders with the given setting.
+    public func htmlLabels(_ enabled: Bool) -> MermaidView {
+        var view = self
+        view.usesHTMLLabels = enabled
+        return view
+    }
+
     /// Observes the artwork or error produced when an input is rendered.
     ///
     /// The action also runs when the result comes from the renderer's cache.
@@ -80,9 +109,13 @@ public struct MermaidView: View {
 
     private var resolvedTheme: MermaidTheme { theme ?? (colorScheme == .dark ? .dark : .default) }
 
+    private var options: MermaidRenderOptions {
+        MermaidRenderOptions(theme: resolvedTheme, lockTheme: lockTheme, htmlLabels: usesHTMLLabels)
+    }
+
     private struct RenderID: Equatable {
         let source: String
-        let theme: MermaidTheme
+        let options: MermaidRenderOptions
         let renderer: ObjectIdentifier
     }
 
@@ -110,7 +143,7 @@ public struct MermaidView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Diagram"))
         .accessibilityValue(Text(source))
-        .task(id: RenderID(source: source, theme: resolvedTheme, renderer: ObjectIdentifier(renderer))) { await render() }
+        .task(id: RenderID(source: source, options: options, renderer: ObjectIdentifier(renderer))) { await render() }
     }
 
     private func sourceView(note: String?) -> some View {
@@ -125,11 +158,11 @@ public struct MermaidView: View {
 
     private func render() async {
         guard !Task.isCancelled else { return }
-        let theme = resolvedTheme
-        if let hit = renderer.cached(source, theme: theme) { apply(hit); return }
+        let options = self.options
+        if let hit = renderer.cached(source, options: options) { apply(hit); return }
         state = .rendering
         do {
-            let artwork = try await renderer.render(source, theme: theme)
+            let artwork = try await renderer.render(source, options: options)
             guard !Task.isCancelled else { return }
             apply(.success(artwork))
         } catch {
@@ -141,8 +174,9 @@ public struct MermaidView: View {
     private func apply(_ result: Result<Artwork, any Error>) {
         switch result {
         case .success(let artwork): state = .ready(artwork)
-        case .failure(MermaidError.parse(let message)): state = .failed(message)
+        case .failure(MermaidError.parse(let diagnostic)): state = .failed(diagnostic.description)
         case .failure(MermaidError.tooLong): state = .failed("Diagram too long to render")
+        case .failure(MermaidError.invalidOptions(let message)): state = .failed(message)
         case .failure: state = .failed("Diagram could not be rendered")
         }
         renderAction?(result)

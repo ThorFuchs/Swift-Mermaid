@@ -25,7 +25,7 @@ extension WebKitTestSuite {
         context.fill(bounds)
         context.endPDFPage()
         context.closePDF()
-        let artwork = Artwork(pdf: data as Data, svg: "<svg/>", size: bounds.size, baseline: bounds.height)
+        let artwork = Artwork(pdf: data as Data, svg: "<svg/>", size: bounds.size, engineVersion: MermaidRenderer.engineVersion)
         let proposal = ProposedViewSize(width: artwork.size.width * 3, height: artwork.size.height * 3)
         let natural = ImageRenderer(content: ArtworkCanvas(artwork: artwork))
         natural.scale = 1

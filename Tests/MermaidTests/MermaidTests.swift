@@ -28,8 +28,9 @@ extension WebKitTestSuite {
 
     @Test func invalidSourceIsAParseError() async {
         await #expect(throws: MermaidError.self) { try await renderer.render("graph TD\n  A -->") }
-        do { _ = try await renderer.render("this is not mermaid") } catch MermaidError.parse(let message) {
-            #expect(!message.isEmpty)
+        do { _ = try await renderer.render("this is not mermaid") } catch MermaidError.parse(let diagnostic) {
+            #expect(!diagnostic.message.isEmpty)
+            #expect(diagnostic.diagramType == nil)
         } catch { Issue.record("unexpected \(error)") }
     }
 

@@ -17,7 +17,8 @@ extension WebKitTestSuite {
           click A "https://example.com" "tooltip"
         """
         let result = try await host.exclusive { view in
-            let rendered = try await host.call(view, "return await window.renderMermaid(source, theme, fontFamily);", arguments: ["source": source, "theme": "default", "fontFamily": MermaidRenderer.fontFamily], timeout: .seconds(30))
+            let options: [String: Any] = ["id": "security", "theme": "default", "fontFamily": MermaidRenderer.fontFamily, "lockTheme": true]
+            let rendered = try await host.call(view, "return await window.renderMermaid(source, options);", arguments: ["source": source, "options": options], timeout: .seconds(30))
             #expect(rendered["error"] == nil)
             return try await host.call(view, "return { level: mermaid.mermaidAPI.getConfig().securityLevel, links: document.querySelectorAll('#box a[href]').length, handlers: document.querySelectorAll('#box [onclick]').length };", arguments: [:], timeout: .seconds(10))
         }
