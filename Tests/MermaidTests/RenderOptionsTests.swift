@@ -19,10 +19,10 @@ import Testing
     @Test func derivedPrefixIsStableAndDependsOnInput() throws {
         let options = MermaidRenderOptions()
         let a = try options.resolvedIDPrefix(for: Data("graph LR\nA-->B".utf8))
-        #expect(a == (try options.resolvedIDPrefix(for: Data("graph LR\nA-->B".utf8))))
+        #expect(try options.resolvedIDPrefix(for: Data("graph LR\nA-->B".utf8)) == a)
         #expect(a.hasPrefix("mermaid-") && a.count == 24 && MermaidRenderOptions.isValidIDPrefix(a))
-        #expect(a != (try options.resolvedIDPrefix(for: Data("graph LR\nA-->C".utf8))))
-        #expect(a != (try MermaidRenderOptions(theme: .dark).resolvedIDPrefix(for: Data("graph LR\nA-->B".utf8))))
+        #expect(try options.resolvedIDPrefix(for: Data("graph LR\nA-->C".utf8)) != a)
+        #expect(try MermaidRenderOptions(theme: .dark).resolvedIDPrefix(for: Data("graph LR\nA-->B".utf8)) != a)
         #expect(try MermaidRenderOptions(idPrefix: "fig-1").resolvedIDPrefix(for: Data()) == "fig-1")
         #expect(throws: MermaidError.self) { try MermaidRenderOptions(idPrefix: "1fig").resolvedIDPrefix(for: Data()) }
     }

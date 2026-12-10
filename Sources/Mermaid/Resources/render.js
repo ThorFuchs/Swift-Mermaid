@@ -68,18 +68,22 @@ function cleanedPositions(source) {
   }
   const remove = function (pattern) {
     const joined = chars.map(function (c) { return c.ch; }).join('');
-    const keep = new Array(chars.length).fill(true);
-    const units = [];
-    let offset = 0;
-    for (const c of chars) { units.push(offset); offset += c.ch.length; }
+    const ranges = [];
     pattern.lastIndex = 0;
     let m;
     while ((m = pattern.exec(joined)) !== null) {
       if (m[0].length === 0) { pattern.lastIndex += 1; continue; }
-      const end = m.index + m[0].length;
-      for (let i = 0; i < units.length; i++) { if (units[i] >= m.index && units[i] < end) { keep[i] = false; } }
+      ranges.push([m.index, m.index + m[0].length]);
     }
-    chars = chars.filter(function (_, i) { return keep[i]; });
+    const kept = [];
+    let offset = 0;
+    let r = 0;
+    for (const c of chars) {
+      while (r < ranges.length && ranges[r][1] <= offset) { r += 1; }
+      if (!(r < ranges.length && offset >= ranges[r][0])) { kept.push(c); }
+      offset += c.ch.length;
+    }
+    chars = kept;
   };
   remove(DIRECTIVE);
   remove(COMMENT);
