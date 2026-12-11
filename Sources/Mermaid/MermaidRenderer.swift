@@ -39,7 +39,7 @@ import Foundation
     /// It changes whenever the bundled Mermaid or this package's rendering
     /// changes in a way that can alter output. Discard persisted artwork whose
     /// engine version differs from this value.
-    public nonisolated static let engineVersion = "mermaid-\(mermaidVersion)+swift-mermaid.2"
+    public nonisolated static let engineVersion = "mermaid-\(mermaidVersion)+swift-mermaid.\(ArtworkKey.currentRevision)"
     /// The maximum source length, measured in Swift characters.
     ///
     /// Mermaid also applies its own text and edge limits; a source within this
@@ -48,16 +48,26 @@ import Foundation
     /// The system font stack used when a theme doesn't name a font.
     nonisolated static let fontFamily = #"-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif"#
 
+    /// Where artwork is looked up before drawing and saved after.
+    ///
+    /// Replace it before rendering starts to share one memory or disk store
+    /// across renderers and app launches. Requests answered from the renderer's
+    /// own in-memory cache don't consult the store, and ``reset()`` doesn't empty it.
+    public var store: any ArtworkStore
+
     /// The offscreen page that runs Mermaid; one per renderer.
     private let host: WebRenderHost
     /// Successful renders and parse errors, keyed by source bytes and options.
     private let cache = ArtworkCache()
 
-    /// Creates a renderer with its own WebKit host and artwork cache.
+    /// Creates a renderer with its own WebKit host and in-memory cache.
     ///
     /// Each renderer starts its own WebKit view on first use. Prefer
-    /// ``shared`` or one long-lived instance.
-    public init() {
+    /// ``shared`` or one long-lived instance. Renderers share artwork only if
+    /// they share a store.
+    /// - Parameter store: Storage for rendered artwork; a new in-memory store by default.
+    public init(store: any ArtworkStore = MemoryArtworkStore()) {
+        self.store = store
         let page = Bundle.module.url(forResource: "render", withExtension: "html")!
         host = WebRenderHost(page: page, readAccess: page.deletingLastPathComponent())
     }
@@ -68,6 +78,7 @@ import Foundation
     ///
     /// Cache entries are keyed by exact source and options and can be evicted.
     /// A cached failure is a parse error; transient engine failures aren't cached.
+    /// Only the renderer's in-memory cache is consulted, not the ``store``.
     /// - Parameters:
     ///   - source: The exact Mermaid source to look up.
     ///   - dark: Whether to look up the dark theme.
@@ -86,6 +97,8 @@ import Foundation
     }
 
     /// Returns a cached result for specific render options, if available.
+    ///
+    /// Only the renderer's in-memory cache is consulted, not the ``store``.
     /// - Parameters:
     ///   - source: The exact Mermaid source to look up.
     ///   - options: The options used for the render.
@@ -93,6 +106,19 @@ import Foundation
     public func cached(_ source: String, options: MermaidRenderOptions) -> Result<Artwork, any Error>? {
         guard let key = try? Self.key(source, options) else { return nil }
         return cache.value(key)
+    }
+
+    /// Returns the persistent key for the artwork of `source` rendered with `options`.
+    ///
+    /// The renderer uses this key with its ``store``. Equal keys mean
+    /// byte-identical SVG on the same operating system.
+    /// - Parameters:
+    ///   - source: The exact Mermaid source.
+    ///   - options: The render options.
+    /// - Returns: The artwork's key; its ``ArtworkKey/digest`` suits a file name.
+    /// - Throws: ``MermaidError/invalidOptions(_:)`` if the ID prefix is invalid.
+    public nonisolated static func artworkKey(_ source: String, options: MermaidRenderOptions = MermaidRenderOptions()) throws -> ArtworkKey {
+        try ArtworkKey(source: source, options: options)
     }
 
     /// Returns a stable key for persisting the artwork of `source` rendered with `options`.
@@ -104,6 +130,7 @@ import Foundation
     ///   - source: The exact Mermaid source.
     ///   - options: The render options.
     /// - Returns: A key suitable for a file name or database column.
+    @available(*, deprecated, message: "Use artworkKey(_:options:) and its digest, the key used with an ArtworkStore.")
     public nonisolated static func contentKey(for source: String, options: MermaidRenderOptions = MermaidRenderOptions()) -> String {
         var hasher = SHA256()
         for part in [engineVersion, options.digest, options.idPrefix ?? ""] {
@@ -161,67 +188,60 @@ import Foundation
     ///   rendering failures, or `CancellationError` when the task is cancelled.
     public func render(_ source: String, options: MermaidRenderOptions) async throws -> Artwork {
         try Task.checkCancellation()
-        let request = try Request(source, options)
-        if let hit = cache.value(request.key) { return try hit.get() }
-        let result: Result<Artwork, any Error>
-        do {
-            result = try await host.exclusive { view in
-                await self.draw(request, in: { view })
-            }
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            try Task.checkCancellation()
-            throw MermaidError.engine(String(describing: error)) // transient: not cached
+        let job = try Job(Request(source, options: options))
+        return try await resolve([job])[0].get()
+    }
+
+    /// One diagram to render with ``render(batch:)``.
+    public struct Request: Hashable, Sendable {
+        /// Mermaid source without a Markdown code fence.
+        public var source: String
+        /// The render options.
+        public var options: MermaidRenderOptions
+
+        /// Creates a request.
+        /// - Parameters:
+        ///   - source: Mermaid source without a Markdown code fence.
+        ///   - options: The render options.
+        public init(_ source: String, options: MermaidRenderOptions = MermaidRenderOptions()) {
+            self.source = source
+            self.options = options
         }
+    }
+
+    /// Renders several diagrams in one turn of the renderer.
+    ///
+    /// The renderer is acquired once for the whole batch, so other requests
+    /// wait until it finishes. Cached results and artwork in the ``store`` are
+    /// returned without rendering. Results are in request order; one diagram's
+    /// failure doesn't affect the others.
+    /// - Parameter batch: The diagrams to render.
+    /// - Returns: The artwork or error for each request, in order.
+    /// - Throws: `CancellationError` only.
+    public func render(batch: [Request]) async throws -> [Result<Artwork, MermaidError>] {
         try Task.checkCancellation()
-        return try finish(request, result).get()
+        var results = [Result<Artwork, MermaidError>?](repeating: nil, count: batch.count)
+        var jobs: [(index: Int, job: Job)] = []
+        for (index, request) in batch.enumerated() {
+            do { jobs.append((index, try Job(request))) } catch let error as MermaidError { results[index] = .failure(error) }
+        }
+        let resolved = try await resolve(jobs.map(\.job))
+        for (entry, result) in zip(jobs, resolved) { results[entry.index] = result }
+        return results.map { $0 ?? .failure(.engine("not rendered")) }
     }
 
     /// Renders several sources with the same options in one turn of the renderer.
     ///
-    /// The renderer is acquired once for the whole batch, so other requests
-    /// wait until it finishes. Cached results are returned without rendering.
-    /// Each element of the result corresponds to the source at the same index.
-    /// A fixed ``MermaidRenderOptions/idPrefix`` applies to every item; leave
-    /// it `nil` to give each diagram its own prefix.
+    /// The same as ``render(batch:)`` with one ``Request`` per source. A fixed
+    /// ``MermaidRenderOptions/idPrefix`` applies to every item; leave it `nil`
+    /// to give each diagram its own prefix.
     /// - Parameters:
     ///   - sources: Mermaid sources without Markdown code fences.
     ///   - options: The render options for every source.
     /// - Returns: The artwork or error for each source, in order.
-    /// - Throws: `CancellationError` when the task is cancelled. Waiting for
-    ///   the renderer can also fail with ``MermaidError/engine(_:)``.
+    /// - Throws: `CancellationError` only.
     public func render(batch sources: [String], options: MermaidRenderOptions = MermaidRenderOptions()) async throws -> [Result<Artwork, MermaidError>] {
-        try Task.checkCancellation()
-        var results = [Result<Artwork, MermaidError>?](repeating: nil, count: sources.count)
-        var pending: [(Int, Request)] = []
-        for (index, source) in sources.enumerated() {
-            do {
-                let request = try Request(source, options)
-                if let hit = cache.value(request.key) { results[index] = Self.typed(hit) } else { pending.append((index, request)) }
-            } catch let error as MermaidError {
-                results[index] = .failure(error)
-            }
-        }
-        if !pending.isEmpty {
-            do {
-                try await host.exclusiveSession { view in
-                    for (index, request) in pending {
-                        try Task.checkCancellation()
-                        if let hit = self.cache.value(request.key) { results[index] = Self.typed(hit); continue }
-                        let result = await self.draw(request, in: view)
-                        try Task.checkCancellation()
-                        results[index] = Self.typed(self.finish(request, result))
-                    }
-                }
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                try Task.checkCancellation()
-                throw MermaidError.engine(String(describing: error))
-            }
-        }
-        return results.map { $0 ?? .failure(.engine("not rendered")) }
+        try await render(batch: sources.map { Request($0, options: options) })
     }
 
     /// Finds the diagram type declared by the source without rendering it.
@@ -266,12 +286,12 @@ import Foundation
         }
     }
 
-    /// Empties the cache and releases the WebKit view to reduce memory use.
+    /// Empties the in-memory cache and releases the WebKit view to reduce memory use.
     ///
     /// Call it when the system reports memory pressure. A render in progress
     /// completes first; the view is released once the renderer is idle. The
-    /// next render starts WebKit again, so call ``prewarm()`` afterward if a
-    /// diagram is expected soon.
+    /// ``store`` isn't emptied. The next render starts WebKit again, so call
+    /// ``prewarm()`` afterward if a diagram is expected soon.
     public func reset() {
         cache.removeAll()
         host.unload()
@@ -279,27 +299,81 @@ import Foundation
 
     // MARK: Implementation
 
-    /// A validated render request: the source, its options, the resolved ID prefix
-    /// and the cache key. Creating one checks the source length and the prefix.
-    struct Request {
+    /// A validated render request: the source, its options, the resolved ID prefix,
+    /// the in-memory cache key and the persistent key. Creating one checks the
+    /// source length and the prefix.
+    struct Job {
         let source: String
         let options: MermaidRenderOptions
         let prefix: String
         let key: ArtworkCache.Key
+        let artworkKey: ArtworkKey
 
-        init(_ source: String, _ options: MermaidRenderOptions) throws {
-            guard source.count <= MermaidRenderer.maximumSourceLength else { throw MermaidError.tooLong }
-            let bytes = Data(source.utf8)
-            self.source = source
-            self.options = options
-            prefix = try options.resolvedIDPrefix(for: bytes)
-            key = ArtworkCache.Key(source: bytes, options: options.digest + "|id=" + prefix)
+        init(_ request: Request) throws {
+            guard request.source.count <= MermaidRenderer.maximumSourceLength else { throw MermaidError.tooLong }
+            let bytes = Data(request.source.utf8)
+            source = request.source
+            options = request.options
+            prefix = try request.options.resolvedIDPrefix(for: bytes)
+            key = ArtworkCache.Key(source: bytes, options: request.options.digest + "|id=" + prefix)
+            artworkKey = try ArtworkKey(source: request.source, options: request.options)
         }
     }
 
     /// The cache key for `source` and `options`; throws for invalid input.
     nonisolated static func key(_ source: String, _ options: MermaidRenderOptions) throws -> ArtworkCache.Key {
-        try Request(source, options).key
+        try Job(Request(source, options: options)).key
+    }
+
+    /// Answers each job from the in-memory cache, the store, or by drawing.
+    ///
+    /// Drawing happens in one exclusive session. Deterministic results are
+    /// cached; engine failures and invalid options aren't. Throws only for cancellation.
+    private func resolve(_ jobs: [Job]) async throws -> [Result<Artwork, MermaidError>] {
+        var results = [Result<Artwork, MermaidError>?](repeating: nil, count: jobs.count)
+        var missing: [Int] = []
+        for (index, job) in jobs.enumerated() {
+            if let hit = cache.value(job.key) {
+                results[index] = Self.typed(hit)
+            } else if let stored = await store.artwork(for: job.artworkKey) {
+                cache.store(job.key, .success(stored))
+                results[index] = .success(stored)
+            } else {
+                missing.append(index)
+            }
+            try Task.checkCancellation()
+        }
+        guard !missing.isEmpty else { return results.map { $0! } }
+        var drawn: [(Int, Result<Artwork, any Error>)] = []
+        do {
+            try await host.exclusiveSession { view in
+                for index in missing {
+                    try Task.checkCancellation()
+                    let job = jobs[index]
+                    if let hit = self.cache.value(job.key) { drawn.append((index, hit)); continue }
+                    let result = await self.draw(job, in: view)
+                    try Task.checkCancellation()
+                    switch result {
+                    case .success, .failure(MermaidError.parse): self.cache.store(job.key, result)
+                    default: break
+                    }
+                    drawn.append((index, result))
+                }
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            try Task.checkCancellation()
+            // Waiting for or loading the page failed: a transient engine failure, not cached.
+            let failure = MermaidError.engine(String(describing: error))
+            for index in missing where !drawn.contains(where: { $0.0 == index }) { drawn.append((index, .failure(failure))) }
+        }
+        try Task.checkCancellation()
+        for (index, result) in drawn {
+            if case .success(let artwork) = result { await store.store(artwork, for: jobs[index].artworkKey) }
+            results[index] = Self.typed(result)
+        }
+        return results.map { $0 ?? .failure(.engine("not rendered")) }
     }
 
     /// Narrows a result to `MermaidError`, wrapping any other error as an engine failure.
@@ -307,19 +381,18 @@ import Foundation
         result.mapError { $0 as? MermaidError ?? .engine(String(describing: $0)) }
     }
 
-    /// Caches deterministic outcomes; engine failures and invalid options are not cached.
-    private func finish(_ request: Request, _ result: Result<Artwork, any Error>) -> Result<Artwork, any Error> {
-        switch result {
-        case .success, .failure(MermaidError.parse): cache.store(request.key, result)
-        default: break
-        }
-        return result
-    }
-
-    /// Renders one request on the page; never throws except through the result.
-    private func draw(_ request: Request, in view: @MainActor () async throws -> WebRenderHost.View) async -> Result<Artwork, any Error> {
+    /// Renders one job on the page; never throws except through the result.
+    ///
+    /// A timeout discards the page. A cold or suspended WebContent process
+    /// recovers on a fresh page, so a timed-out job is tried once more.
+    private func draw(_ job: Job, in view: @MainActor () async throws -> WebRenderHost.View) async -> Result<Artwork, any Error> {
         do {
-            return .success(try await drawArtwork(request, in: try await view()))
+            do {
+                return .success(try await drawArtwork(job, in: try await view()))
+            } catch WebRenderHost.Failure.timeout {
+                try Task.checkCancellation()
+                return .success(try await drawArtwork(job, in: try await view()))
+            }
         } catch is CancellationError {
             return .failure(CancellationError())
         } catch let error as MermaidError {
@@ -330,10 +403,10 @@ import Foundation
     }
 
     /// Runs `renderMermaid` on the page and creates the PDF of the measured SVG.
-    private func drawArtwork(_ request: Request, in view: WebRenderHost.View) async throws -> Artwork {
-        let options = try engineOptions(request)
+    private func drawArtwork(_ job: Job, in view: WebRenderHost.View) async throws -> Artwork {
+        let options = try engineOptions(job)
         let r = try await host.call(view, "return await window.renderMermaid(source, options);",
-                                    arguments: ["source": request.source, "options": options], timeout: .seconds(30))
+                                    arguments: ["source": job.source, "options": options], timeout: .seconds(30))
         if let message = r["optionsError"] as? String { throw MermaidError.invalidOptions(message) }
         if let error = r["error"] as? [String: Any] { throw MermaidError.parse(Self.diagnostic(error)) }
         guard let x = r["x"] as? Double, let y = r["y"] as? Double, let w = r["width"] as? Double, let h = r["height"] as? Double,
@@ -344,10 +417,10 @@ import Foundation
     }
 
     /// The options object passed to `renderMermaid` in `render.js`.
-    private func engineOptions(_ request: Request) throws -> [String: Any] {
-        let options = request.options
+    private func engineOptions(_ job: Job) throws -> [String: Any] {
+        let options = job.options
         var result: [String: Any] = [
-            "id": request.prefix,
+            "id": job.prefix,
             "theme": options.theme.engineName,
             "fontFamily": Self.fontFamily,
             "lockTheme": options.lockTheme,
@@ -368,8 +441,9 @@ import Foundation
             guard let value = object[key] as? Double, value.isFinite, value >= 1, value < Double(Int32.max) else { return nil }
             return Int(value)
         }
+        let offset = (object["offset"] as? Double).flatMap { $0.isFinite && $0 >= 0 && $0 < Double(Int32.max) ? Int($0) : nil }
         return MermaidDiagnostic(message: (object["message"] as? String) ?? "Mermaid could not parse the diagram",
                                  line: integer("line"), column: integer("column"),
-                                 diagramType: object["diagramType"] as? String)
+                                 diagramType: object["diagramType"] as? String, utf16Offset: offset)
     }
 }

@@ -44,14 +44,22 @@ import Testing
         ]
         let keys = try variants.map { try MermaidRenderer.key(composed, $0) }
         #expect(Set(keys).count == variants.count)
-        #expect(Set(variants.map { MermaidRenderer.contentKey(for: composed, options: $0) }).count == variants.count)
+        #expect(Set(try variants.map { try MermaidRenderer.artworkKey(composed, options: $0) }).count == variants.count)
+        #expect(Set(try variants.map { try MermaidRenderer.artworkKey(composed, options: $0).digest }).count == variants.count)
     }
 
-    @Test func contentKeyIsAStableDigest() {
-        let key = MermaidRenderer.contentKey(for: "graph LR\nA-->B")
-        #expect(key.count == 64 && key.allSatisfy { $0.isHexDigit && !$0.isUppercase })
-        #expect(key == MermaidRenderer.contentKey(for: "graph LR\nA-->B", options: MermaidRenderOptions()))
-        #expect(key != MermaidRenderer.contentKey(for: "graph LR\nA-->C"))
+    @Test func artworkKeyIsAStableDigestOfEveryInput() throws {
+        let key = try MermaidRenderer.artworkKey("graph LR\nA-->B")
+        #expect(key.digest.count == 64 && key.digest.allSatisfy { $0.isHexDigit && !$0.isUppercase })
+        #expect(try MermaidRenderer.artworkKey("graph LR\nA-->B", options: MermaidRenderOptions()) == key)
+        #expect(try MermaidRenderer.artworkKey("graph LR\nA-->C") != key)
+        #expect(key.mermaidVersion == MermaidRenderer.mermaidVersion && key.revision == ArtworkKey.currentRevision)
+        #expect(key.engineVersion == MermaidRenderer.engineVersion)
+        #expect(key.idPrefix.hasPrefix("mermaid-"))
+        #expect(try MermaidRenderer.artworkKey("x", options: MermaidRenderOptions(idPrefix: "fig")).idPrefix == "fig")
+        #expect(throws: MermaidError.self) { try MermaidRenderer.artworkKey("x", options: MermaidRenderOptions(idPrefix: "1")) }
+        let decoded = try JSONDecoder().decode(ArtworkKey.self, from: JSONEncoder().encode(key))
+        #expect(decoded == key && decoded.digest == key.digest)
     }
 
     @Test func themeVariablesAreValidatedAndMapped() throws {
@@ -87,8 +95,9 @@ import Testing
         #expect(MermaidDiagnostic(message: "Bad", line: 3, column: 7).description == "Line 3, column 7: Bad")
         #expect(MermaidDiagnostic(message: "Bad", line: 3).description == "Line 3: Bad")
         #expect(MermaidError.parse("x") == .parse(MermaidDiagnostic(message: "x")))
-        let decoded = MermaidRenderer.diagnostic(["message": "m", "line": 4.0, "column": 2.0, "diagramType": "sequence"])
-        #expect(decoded == MermaidDiagnostic(message: "m", line: 4, column: 2, diagramType: "sequence"))
+        let decoded = MermaidRenderer.diagnostic(["message": "m", "line": 4.0, "column": 2.0, "diagramType": "sequence", "offset": 31.0])
+        #expect(decoded == MermaidDiagnostic(message: "m", line: 4, column: 2, diagramType: "sequence", utf16Offset: 31))
+        #expect(MermaidRenderer.diagnostic(["message": "m", "offset": 0.0]).utf16Offset == 0)
         #expect(MermaidRenderer.diagnostic(["line": -1.0, "column": Double.nan]).line == nil)
         let data = try JSONEncoder().encode(decoded)
         #expect(try JSONDecoder().decode(MermaidDiagnostic.self, from: data) == decoded)
@@ -206,19 +215,23 @@ extension WebKitTestSuite {
 
     @Test func parseErrorsCarryPositionsInTheOriginalSource() async throws {
         let renderer = MermaidRenderer()
-        let cases: [(String, Int, Int, String)] = [
-            ("sequenceDiagram\n  A->>B: hi\n  foo bar baz", 3, 3, "sequence"),
-            ("---\ntitle: Example\n---\n%% comment\nsequenceDiagram\n  A->>B: hi\n  foo bar baz", 7, 3, "sequence"),
-            ("%%{init: {\"theme\": \"dark\"}}%%\nsequenceDiagram\n  A->>B: hi\n  foo bar baz", 4, 3, "sequence"),
-            ("---\ntitle: x\n---\npie\n \"A\": x", 5, 7, "pie"),
+        let cases: [(String, Int, Int, Int, String)] = [
+            ("sequenceDiagram\n  A->>B: hi\n  foo bar baz", 3, 3, 30, "sequence"),
+            ("---\ntitle: Example\n---\n%% comment\nsequenceDiagram\n  A->>B: hi\n  foo bar baz", 7, 3, 64, "sequence"),
+            ("%%{init: {\"theme\": \"dark\"}}%%\nsequenceDiagram\n  A->>B: hi\n  foo bar baz", 4, 3, 60, "sequence"),
+            ("---\ntitle: x\n---\npie\n \"A\": x", 5, 7, 27, "pie"),
+            // CRLF line ends and characters outside the BMP: columns and offsets count UTF-16 code units.
+            ("sequenceDiagram\r\n  A->>B: hi \u{1F600}\r\n  \u{1F600} foo bar", 3, 3, 35, "sequence"),
+            ("pie\n \"\u{1F600}\u{1F600}\": x", 2, 10, 13, "pie"),
         ]
-        for (source, line, column, type) in cases {
+        for (source, line, column, offset, type) in cases {
             do {
                 _ = try await renderer.render(source)
                 Issue.record("expected a parse error for \(source)")
             } catch MermaidError.parse(let diagnostic) {
                 #expect(diagnostic.line == line, "\(source)")
                 #expect(diagnostic.column == column, "\(source)")
+                #expect(diagnostic.utf16Offset == offset, "\(source)")
                 #expect(diagnostic.diagramType == type)
                 #expect(!diagnostic.message.isEmpty)
             }
@@ -284,7 +297,55 @@ extension WebKitTestSuite {
         #expect(try results[2].get().svg.contains("Question"))
         #expect(try results[2].get() === renderer.cached(Self.sequence)?.get())
         if case .failure(.tooLong) = results[3] {} else { Issue.record("expected tooLong") }
-        #expect(try await renderer.render(batch: []).isEmpty)
+        #expect(try await renderer.render(batch: [MermaidRenderer.Request]()).isEmpty)
+        let requests = [MermaidRenderer.Request(Self.flowchart, options: MermaidRenderOptions(theme: .dark)),
+                        MermaidRenderer.Request(Self.flowchart, options: MermaidRenderOptions(idPrefix: "1"))]
+        let typed = try await renderer.render(batch: requests)
+        #expect(try typed[0].get().svg.contains("Start"))
+        if case .failure(.invalidOptions) = typed[1] {} else { Issue.record("expected invalidOptions") }
+    }
+
+    /// A store that records lookups and saves.
+    final class RecordingStore: ArtworkStore, @unchecked Sendable {
+        private let lock = NSLock()
+        private var entries: [ArtworkKey: Artwork] = [:]
+        private(set) var lookups = 0
+        private(set) var saves = 0
+        func artwork(for key: ArtworkKey) async -> Artwork? {
+            lock.withLock { lookups += 1; return entries[key] }
+        }
+        func store(_ artwork: Artwork, for key: ArtworkKey) async {
+            lock.withLock { saves += 1; entries[key] = artwork }
+        }
+    }
+
+    @Test func storeIsConsultedBeforeDrawingAndFilledAfter() async throws {
+        let store = RecordingStore()
+        let first = MermaidRenderer(store: store)
+        let drawn = try await first.render(Self.flowchart)
+        #expect(store.saves == 1)
+        // A second renderer with the same store answers from it without drawing.
+        let second = MermaidRenderer(store: store)
+        let reused = try await second.render(Self.flowchart)
+        #expect(reused === drawn && store.saves == 1)
+        // reset() empties the in-memory cache but not the store.
+        first.reset()
+        #expect(first.cached(Self.flowchart) == nil)
+        #expect(try await first.render(Self.flowchart) === drawn)
+        // Parse errors aren't stored.
+        _ = try? await first.render("graph TD\n  A -->")
+        #expect(store.saves == 1)
+    }
+
+    @Test func storedArtworkIsReturnedForItsKey() async throws {
+        let store = MemoryArtworkStore()
+        let source = "flowchart LR\n  Stored --> Artwork"
+        let artwork = try await MermaidRenderer().render(Self.flowchart)
+        let substitute = Artwork(pdf: artwork.pdf, svg: "<svg id=\"stored\"/>", size: artwork.size)
+        await store.store(substitute, for: try MermaidRenderer.artworkKey(source))
+        let renderer = MermaidRenderer(store: store)
+        #expect(try await renderer.render(source).svg == "<svg id=\"stored\"/>", "the store answers before WebKit")
+        #expect(substitute.engineVersion == MermaidRenderer.engineVersion)
     }
 
     @Test func artworkRoundTripsThroughCodable() async throws {
@@ -305,7 +366,7 @@ extension WebKitTestSuite {
 
     @Test func pngIsTransparentSRGBWithResolutionForItsSize() async throws {
         let artwork = try await MermaidRenderer.shared.render(Self.flowchart)
-        let png = try #require(artwork.png(scale: 2))
+        let png = try artwork.png(scale: 2)
         #expect(png.starts(with: [0x89, 0x50, 0x4E, 0x47]))
         let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
         let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
@@ -326,8 +387,10 @@ extension WebKitTestSuite {
                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: -CGFloat(height) + 1, width: CGFloat(width), height: CGFloat(height)))
         #expect(context.data!.load(fromByteOffset: 3, as: UInt8.self) == 0)
-        #expect(artwork.png(scale: 0) == nil && artwork.png(scale: .infinity) == nil && artwork.png(scale: 10_000) == nil)
-        let one = try #require(artwork.png(scale: 1))
+        for scale in [0, -1, CGFloat.infinity, CGFloat.nan, 10_000] {
+            #expect(throws: MermaidError.self) { try artwork.png(scale: scale) }
+        }
+        let one = try artwork.png(scale: 1)
         #expect(one.count < png.count)
     }
 }
@@ -376,7 +439,7 @@ extension WebKitTestSuite {
 
         let artwork = try await prewarmed.render(sources[0])
         let pngStart = clock.now
-        _ = artwork.png(scale: 2)
+        _ = try artwork.png(scale: 2)
         lines.append("png(scale: 2) of a flowchart: \(milliseconds(pngStart.duration(to: clock.now)))")
         print("SWIFT_MERMAID_BENCHMARK\n" + lines.joined(separator: "\n"))
     }

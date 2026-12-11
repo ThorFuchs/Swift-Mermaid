@@ -51,20 +51,20 @@ function configure(options) {
   mermaid.initialize(config);
 }
 
-// Returns, for each character of Mermaid's cleaned text, its original 1-based line and column.
+// Returns one entry per code point of Mermaid's cleaned text, with its position in the
+// caller's source: 1-based line, 1-based column in UTF-16 code units, and UTF-16 offset.
+// CRLF and CR count as one newline, as in Mermaid.
 function cleanedPositions(source) {
-  let text = source.replace(/\r\n?/g, '\n');
-  let line = 1;
-  const fm = FRONT_MATTER.exec(text);
-  if (fm) {
-    line += (fm[0].match(/\n/g) || []).length;
-    text = text.slice(fm[0].length);
-  }
   let chars = [];
+  let line = 1;
   let col = 1;
-  for (const ch of text) {
-    chars.push({ ch: ch, line: line, col: col });
-    if (ch === '\n') { line += 1; col = 1; } else { col += 1; }
+  for (let i = 0; i < source.length;) {
+    let ch = String.fromCodePoint(source.codePointAt(i));
+    let width = ch.length;
+    if (ch === '\r') { ch = '\n'; if (source[i + 1] === '\n') { width = 2; } }
+    chars.push({ ch: ch, line: line, col: col, off: i });
+    i += width;
+    if (ch === '\n') { line += 1; col = 1; } else { col += width; }
   }
   const remove = function (pattern) {
     const joined = chars.map(function (c) { return c.ch; }).join('');
@@ -74,6 +74,7 @@ function cleanedPositions(source) {
     while ((m = pattern.exec(joined)) !== null) {
       if (m[0].length === 0) { pattern.lastIndex += 1; continue; }
       ranges.push([m.index, m.index + m[0].length]);
+      if (!pattern.global) { break; }
     }
     const kept = [];
     let offset = 0;
@@ -85,13 +86,14 @@ function cleanedPositions(source) {
     }
     chars = kept;
   };
+  remove(FRONT_MATTER);
   remove(DIRECTIVE);
   remove(COMMENT);
   while (chars.length && /\s/.test(chars[0].ch)) { chars.shift(); }
   return chars;
 }
 
-// Maps a 1-based line and column in Mermaid's cleaned text back to the caller's source.
+// Maps a 1-based line and UTF-16 column in Mermaid's cleaned text back to the caller's source.
 function originalPosition(source, line, column) {
   const chars = cleanedPositions(source);
   let current = 1;
@@ -100,12 +102,20 @@ function originalPosition(source, line, column) {
     if (chars[index].ch === '\n') { current += 1; }
     index += 1;
   }
-  if (current !== line) { return { line: line, column: column }; }
-  const target = index + Math.max(0, (column || 1) - 1);
-  const c = chars[Math.min(target, chars.length - 1)];
-  if (!c) { return { line: line, column: column }; }
-  if (target >= chars.length) { return { line: c.line, column: column === undefined ? undefined : c.col + 1 }; }
-  return { line: c.line, column: column === undefined ? undefined : c.col };
+  if (current !== line || chars.length === 0) { return { line: line, column: column }; }
+  let advanced = 1;
+  const target = column === undefined ? 1 : Math.max(1, column);
+  while (index < chars.length - 1 && advanced < target && chars[index].ch !== '\n') {
+    advanced += chars[index].ch.length;
+    index += 1;
+  }
+  const c = chars[Math.min(index, chars.length - 1)];
+  if (advanced < target) {
+    // Past the end of the line or text: just after the last character.
+    const width = c.ch === '\n' ? 0 : c.ch.length;
+    return { line: c.line, column: column === undefined ? undefined : c.col + width, offset: c.off + width };
+  }
+  return { line: c.line, column: column === undefined ? undefined : c.col, offset: c.off };
 }
 
 function detect(source) {
@@ -137,6 +147,7 @@ function diagnostic(error, source) {
     const mapped = originalPosition(source, line, column);
     result.line = mapped.line;
     if (mapped.column !== undefined) { result.column = mapped.column; }
+    if (mapped.offset !== undefined) { result.offset = mapped.offset; }
   }
   const type = detect(source);
   if (type) { result.diagramType = type; }

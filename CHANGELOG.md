@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+Aligns Swift-Mermaid with Swift-KaTeX under a shared
+[engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md).
+
+### Breaking changes
+
+- `Artwork.png(scale:)` now throws instead of returning an optional:
+  `MermaidError.invalidOptions` for a scale that isn't finite and positive or
+  an image over `Artwork.maximumPixelCount` (64,000,000 pixels), and
+  `MermaidError.engine` if drawing or encoding fails. Write `try artwork.png(scale: 2)`.
+- `render(batch: [])` with an empty array literal is ambiguous now that a
+  `Request` overload exists; write `[MermaidRenderer.Request]()`.
+
+### Added
+
+- `ArtworkStore`, `MemoryArtworkStore` and `ArtworkKey`, with
+  `MermaidRenderer(store:)`, the settable `store` and
+  `MermaidRenderer.artworkKey(_:options:)`. The renderer asks the store before
+  drawing and saves what it draws, so artwork can be shared across renderers
+  and persisted across launches.
+- `MermaidRenderer.Request` and `render(batch:)` for requests with their own
+  options. `render(batch:options:)` remains as a shorthand.
+- `MermaidDiagnostic.utf16Offset`. Columns now count UTF-16 code units, so
+  positions are exact for characters outside the Basic Multilingual Plane and
+  for CRLF line ends.
+- `Artwork.init(pdf:svg:size:engineVersion:)` and `Artwork.maximumPixelCount`.
+- `.mermaidRenderer(_:)` sets the renderer for every `MermaidView` in a view
+  hierarchy.
+- `Documentation/ENGINE-PACKAGE-CONTRACT.md`, shared with Swift-KaTeX, and a
+  test that keeps `WebRenderHost.swift` identical to the shared host.
+
+### Changed
+
+- A render that times out is tried once more on a fresh page before it fails.
+- `MermaidRenderer.contentKey(for:options:)` is deprecated; use
+  `artworkKey(_:options:)` and its `digest`.
+- Output is unchanged: `engineVersion` stays `mermaid-12.3.0+swift-mermaid.2`.
+
 ## 0.2.0 (2026-12-11)
 
 ### Breaking changes
