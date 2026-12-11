@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Build the example as a real macOS app bundle and open it.
 set -eu
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 package="$root/Examples/MermaidGallery"
 app="$package/.build/Mermaid Gallery.app"
 swift build --package-path "$package" --product MermaidGallery

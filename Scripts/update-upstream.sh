@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Replaces the bundled mermaid with an exact npm version and regenerates the licence inventory.
-# Policy (chat-library ADR-0016): adopt a version only after it has been public for two weeks.
+# Policy: adopt a Mermaid version only after it has been public for at least two weeks.
 #   Scripts/update-upstream.sh <version>   pin a new version, update the lockfile, bundle and notices
 #   Scripts/update-upstream.sh --notices   regenerate the notices from the committed lockfile
 # The npm lockfile in Scripts/upstream pins mermaid by registry integrity; `npm ci` verifies it.

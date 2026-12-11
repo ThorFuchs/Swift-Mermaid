@@ -7,7 +7,7 @@ text. The cards use `MermaidView` and share one `MermaidRenderer`.
 From the repository root, build and open the app:
 
 ```sh
-./script/build_and_run.sh
+Scripts/build-and-run-gallery.sh
 ```
 
 The app requires macOS 14 or later and the Swift/Xcode version listed in the
