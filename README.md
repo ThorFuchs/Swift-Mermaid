@@ -228,7 +228,6 @@ documents with code, math and diagrams:
 | [Swift-KaTeX](https://github.com/ThorFuchs/Swift-KaTeX) | TeX mathematics for SwiftUI with the same design: bundled KaTeX in offscreen WebKit, producing vector PDF artwork. |
 | [Swift-GFM](https://github.com/ThorFuchs/Swift-GFM) | GitHub Flavored Markdown parsing with typed ASTs and source positions; a host can find `mermaid` code fences there and render them here. |
 | [Swift-MD](https://github.com/ThorFuchs/Swift-MD) | A Swift Markdown compiler with HTML and document export. |
-| [Swift-MD-Adapters](https://github.com/ThorFuchs/Swift-MD-Adapters) | Adapters for Swift-MD, including its own Mermaid SVG adapter. That adapter uses the separate Pele engine, so supported syntax, layout and errors can differ from Swift-Mermaid's bundled Mermaid. |
 | [Swift-Typst](https://github.com/ThorFuchs/Swift-Typst) | Embedded Typst for PDF generation. Typst draws SVG with usvg, so render diagrams for it with `htmlLabels: false`, or use PNG artwork. |
 | [Swift-Highlight](https://github.com/ThorFuchs/Swift-Highlight) | Native syntax highlighting for the code blocks next to your diagrams. |
 
