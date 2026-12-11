@@ -9,6 +9,12 @@ public struct GalleryCard: View {
     let renderer: MermaidRenderer
     let onRender: @MainActor (Result<Artwork, any Error>) -> Void
 
+    /// Creates a card.
+    /// - Parameters:
+    ///   - sample: The example to present.
+    ///   - source: The Mermaid source to render.
+    ///   - renderer: The renderer shared by all cards.
+    ///   - onRender: Called with each render result.
     public init(sample: DiagramSample, source: String, renderer: MermaidRenderer,
                 onRender: @escaping @MainActor (Result<Artwork, any Error>) -> Void = { _ in }) {
         self.sample = sample
@@ -19,6 +25,7 @@ public struct GalleryCard: View {
 
     private var accent: Color { Color(hex: sample.accent) }
 
+    /// The card's header, title and diagram.
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {

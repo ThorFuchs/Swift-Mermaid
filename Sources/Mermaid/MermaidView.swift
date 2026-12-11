@@ -23,6 +23,7 @@ public struct MermaidView: View {
     @State private var state: Phase = .rendering
     @State private var showSource = false
 
+    /// What the view shows: progress, the artwork, or the source with a reason.
     enum Phase { case rendering, ready(Artwork), failed(String) }
 
     /// Creates a view from Mermaid source without a Markdown code fence.
@@ -109,10 +110,12 @@ public struct MermaidView: View {
 
     private var resolvedTheme: MermaidTheme { theme ?? (colorScheme == .dark ? .dark : .default) }
 
+    /// The render options for the current theme and modifiers.
     private var options: MermaidRenderOptions {
         MermaidRenderOptions(theme: resolvedTheme, lockTheme: lockTheme, htmlLabels: usesHTMLLabels)
     }
 
+    /// Restarts the render task when the source, options or renderer change.
     private struct RenderID: Equatable {
         let source: String
         let options: MermaidRenderOptions
@@ -156,6 +159,7 @@ public struct MermaidView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Shows a cached result immediately, otherwise renders and applies the result.
     private func render() async {
         guard !Task.isCancelled else { return }
         let options = self.options
@@ -171,6 +175,7 @@ public struct MermaidView: View {
         }
     }
 
+    /// Updates the phase and reports the result to the `onRender` handler.
     private func apply(_ result: Result<Artwork, any Error>) {
         switch result {
         case .success(let artwork): state = .ready(artwork)
@@ -182,6 +187,7 @@ public struct MermaidView: View {
         renderAction?(result)
     }
 
+    /// Copies text to the platform pasteboard.
     private func copy(_ text: String) {
         #if canImport(AppKit)
         NSPasteboard.general.clearContents()

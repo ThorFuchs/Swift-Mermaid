@@ -3,13 +3,22 @@ import Foundation
 
 /// A bundled example and its presentation in the gallery.
 public struct DiagramSample: Identifiable, Hashable, Sendable {
+    /// The file name of the bundled `.mmd` source and a stable identifier.
     public let id: String
+    /// The card's headline.
     public let title: String
+    /// The diagram type, shown above the title.
     public let category: String
+    /// A one-line description under the title.
     public let subtitle: String
+    /// An SF Symbol name for the card's icon.
     public let symbol: String
+    /// The accent color as `#RRGGBB`.
     public let accent: String
 
+    /// Reads the bundled Mermaid source.
+    /// - Returns: The diagram source without a code fence.
+    /// - Throws: `CocoaError.fileNoSuchFile` if the file is missing, or a reading error.
     public func source() throws -> String {
         guard let url = Bundle.module.url(forResource: id, withExtension: "mmd", subdirectory: "Diagrams") else {
             throw CocoaError(.fileNoSuchFile)
@@ -17,6 +26,7 @@ public struct DiagramSample: Identifiable, Hashable, Sendable {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
+    /// Every bundled example, in gallery order.
     public static let all: [DiagramSample] = [
         .init(id: "flowchart", title: "From idea to impact", category: "FLOWCHART", subtitle: "Give a good idea somewhere to go.", symbol: "point.3.connected.trianglepath.dotted", accent: "#DB8179"),
         .init(id: "sequence", title: "A little collaboration", category: "SEQUENCE", subtitle: "A conversation, beautifully in sync.", symbol: "arrow.left.arrow.right", accent: "#8886CF"),

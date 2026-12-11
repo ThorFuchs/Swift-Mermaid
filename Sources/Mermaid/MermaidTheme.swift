@@ -24,6 +24,7 @@ public enum MermaidTheme: Hashable, Sendable {
     /// Mermaid derives the colors you leave unset from the ones you set.
     case custom(MermaidThemeVariables)
 
+    /// Mermaid's name for the theme; custom styles use the `base` theme.
     var engineName: String {
         switch self {
         case .default: "default"
@@ -146,6 +147,7 @@ public struct MermaidThemeVariables: Hashable, Sendable, Codable {
         self.additional = additional
     }
 
+    /// The color properties with their Mermaid variable names.
     private var namedColors: [(String, String?)] {
         [("background", background), ("primaryColor", primaryColor), ("primaryTextColor", primaryTextColor),
          ("primaryBorderColor", primaryBorderColor), ("secondaryColor", secondaryColor),
@@ -156,18 +158,21 @@ public struct MermaidThemeVariables: Hashable, Sendable, Codable {
          ("noteBorderColor", noteBorderColor), ("errorBkgColor", errorBkgColor), ("errorTextColor", errorTextColor)]
     }
 
+    /// Whether a color or other value uses only characters of CSS colors and lengths.
     static func isSafeValue(_ value: String) -> Bool {
         !value.isEmpty && value.count <= 200 && value.unicodeScalars.allSatisfy { s in
             (s.isASCII && (CharacterSet.alphanumerics.contains(s) || " #(),.%+-/_".unicodeScalars.contains(s)))
         }
     }
 
+    /// Whether a font family list uses only letters, digits, spaces, quotes and `,.-_`.
     static func isSafeFontFamily(_ value: String) -> Bool {
         !value.isEmpty && value.count <= 200 && value.unicodeScalars.allSatisfy { s in
             s.properties.isAlphabetic || s.properties.numericType != nil || " ,.-_'\"".unicodeScalars.contains(s)
         }
     }
 
+    /// Whether `name` is an ASCII identifier that starts with a letter.
     static func isVariableName(_ name: String) -> Bool {
         guard let first = name.unicodeScalars.first, first.isASCII, CharacterSet.letters.contains(first) else { return false }
         return name.count <= 64 && name.unicodeScalars.allSatisfy { $0.isASCII && CharacterSet.alphanumerics.contains($0) }
@@ -196,6 +201,7 @@ public struct MermaidThemeVariables: Hashable, Sendable, Codable {
         return result
     }
 
+    /// Formats a size as CSS pixels with at most three decimals, such as `14.5px`.
     static func cssPixels(_ value: Double) -> String {
         let rounded = (value * 1000).rounded() / 1000
         return rounded == rounded.rounded() ? "\(Int(rounded))px" : "\(rounded)px"
