@@ -261,7 +261,14 @@ extension WebKitTestSuite {
         renderer.reset()
         #expect(renderer.cached(Self.flowchart) == nil)
         let second = try await renderer.render(Self.flowchart)
-        #expect(first !== second && first.svg == second.svg, "a reset renderer starts a new page with identical output")
+        #expect(first === second, "the store keeps artwork across a reset")
+        // Without a store entry, a reset renderer starts a new page with identical output.
+        let unstored = MermaidRenderer(store: MemoryArtworkStore(countLimit: 1))
+        let before = try await unstored.render(Self.sequence)
+        unstored.store = MemoryArtworkStore()
+        unstored.reset()
+        let after = try await unstored.render(Self.sequence)
+        #expect(before !== after && before.svg == after.svg)
     }
 
     @Test func resetDuringARenderLetsItFinish() async throws {
