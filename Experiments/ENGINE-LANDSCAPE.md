@@ -30,19 +30,43 @@ Strategy:
   (see [`SVGToPDF`](SVGToPDF/README.md)). WebKit only lays out, it no longer
   draws PDFs.
 
-## Targets
+## Roster (closed)
 
-| Engine | Why | Input | Expected class | Open questions |
+The portfolio is limited to these engines plus the shared Rust core. New
+engines need a strong reason and must pass the data-not-code rule.
+
+| Engine | Domain | Input | Class | Status |
 | --- | --- | --- | --- | --- |
-| **Vega-Lite** | The standard declarative grammar of graphics; complements ECharts; brings D3's scales, layouts and projections | JSON | JavaScriptCore (vl-convert renders without a browser) | Vega's SVG renderer without a DOM in JSContext; text measurement bridge; escaping of the SVG |
-| **Penrose** (CMU) | Semantic diagrams for mathematics: Domain, Substance and Style languages, layout by optimization | Text DSLs | WebKit (optimizer is Rust compiled to Wasm) | Does `toSVG` need a DOM? Wasm in WKWebView and in JSContext; fixed seed for deterministic layouts; the Rust optimizer as a native candidate later |
-| **Graphviz** (DOT) | Graph layout standard, performance | DOT | Native Rust (graphviz-pure) | Conformance against Graphviz C, `unsafe` audit, determinism of force-directed layouts |
-| **AntV G2 / G6** | Second chart grammar; graph visualization | JS options | WebKit (AntV's SVG renderer needs a DOM) | Data-only input subset |
+| **Mermaid** | Flowcharts, sequence, class and other diagrams | Text DSL | WebKit | Released (Swift-Mermaid) |
+| **KaTeX** | TeX mathematics; `mhchem` chemistry as a cheap addition | TeX | JavaScriptCore | Released (Swift-KaTeX) |
+| **Typst** | Documents and typesetting | Typst markup | Native Rust | Released (Swift-Typst) |
+| **ECharts** | Charts | JSON | JavaScriptCore (SVG), Rust core (PDF) | Released (Swift-ECharts) |
+| **Vega-Lite** | Grammar of graphics, maps; D3 underneath | JSON | JavaScriptCore | Target |
+| **AntV G2 / G6** | Second chart grammar; graph visualization | JSON options | WebKit | Target |
+| **Penrose** (CMU) | Semantic mathematical diagrams | Domain, Substance and Style DSLs | WebKit | Target |
+| **PlantUML** | UML, C4, wireframes; enterprise standard | Text DSL | JavaScriptCore or WebKit (TeaVM build), layout by the Rust Graphviz | Target |
+| **Graphviz** (DOT) | Graph layout standard | DOT | Native Rust (graphviz-pure) | Target; also a service for PlantUML |
+| **SVG to PDF core** | Vector PDF and PNG for every engine | SVG | Native Rust (usvg + krilla, resvg) | Backbone; spike in [`SVGToPDF`](SVGToPDF/README.md) |
 
-## Watch list
+Open questions per target:
 
+| Target | Open questions |
+| --- | --- |
+| Vega-Lite | Vega's SVG renderer without a DOM in JSContext; text measurement bridge; escaping of the SVG |
+| AntV G2 / G6 | A data-only input subset; DOM requirement of the SVG renderer |
+| Penrose | Does `toSVG` need a DOM? Wasm in WKWebView and in JSContext; fixed seed for deterministic layouts; the Rust optimizer as a native candidate later |
+| PlantUML | DOM requirement of the TeaVM build; wiring Graphviz layout to the Rust core; choice of the MIT-licensed variant |
+| Graphviz | Conformance against Graphviz C, `unsafe` audit, determinism of force-directed layouts |
+| SVG to PDF core | Fonts from CoreText on Apple platforms; the flattener in WKWebView; one XCFramework shared with Swift-Typst |
+
+## Not in the roster
+
+- Small engines, possible later inside existing packages: Pikchr (pikru) and
+  svgbob in the Rust core, WaveDrom, nomnoml.
+- Plotly, ABC notation (abcjs), Excalidraw, SMILES depiction: reviewed, not
+  needed now.
 - Bluefish and GoFish (MIT): relational diagramming; code input today.
-- Cope and Drag (Brown): constraint specs for formal-methods diagrams; niche.
+- Cope and Drag (Brown), Gosling, netlistsvg: domain niches.
 - Mermaid in Rust (mmdr, merman): fast, but parity and theming risk.
-- d2-rs: Rust port of D2; D2 itself isn't a target for now.
+- D2 and d2-rs; Structurizr, DBML, BPMN.
 - D3: reached through Vega-Lite, not packaged on its own.
