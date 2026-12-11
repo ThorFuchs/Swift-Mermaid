@@ -80,15 +80,14 @@ HTTPS loads from the rendering page. See <doc:SecurityAndLimits>. Use
 ``MermaidView/resizable()`` to opt into enlarging the artwork beyond its natural
 size; the view preserves its aspect ratio.
 
-## Mermaid and Pele
+## Mermaid and other renderers
 
-Swift-Mermaid bundles **Mermaid 12.3.0**, not Pele. The separate experimental
-Swift-MD adapter uses Pele and has its own restrictions. Similar input can have
-different parsing, features, layout, and output. The eight shared compatibility
-smoke tests don't establish complete cross-renderer equivalence. Consult
-[Pele's compatibility documentation](https://pele.run/compatibility) and the
-[Swift-MD adapter documentation](https://github.com/ThorFuchs/Swift-MD/blob/feature/restore-compiler-cli/Adapters/SwiftMDBlocks/README.md)
-when targeting both renderers.
+Swift-Mermaid bundles **Mermaid 12.3.0**. Other renderers, such as the Mermaid
+adapter in [Swift-MD-Adapters](https://github.com/ThorFuchs/Swift-MD-Adapters),
+which uses the separate Pele engine, can parse the same input differently and
+support different features, layout and output. The eight compatibility examples
+shared with Swift-MD are smoke tests, not proof of equivalence. Test your
+diagrams with each renderer you target.
 
 ## Topics
 
