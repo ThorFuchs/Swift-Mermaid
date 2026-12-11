@@ -27,7 +27,7 @@ jobs:
       - name: Check shell scripts
         run: shellcheck Scripts/*.sh
       - name: Check Python scripts
-        run: python3 -m py_compile Scripts/*.py
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m py_compile Scripts/*.py
       - name: Check the page script
         run: node --check Sources/Mermaid/Resources/render.js
       - name: Check JSON manifests
