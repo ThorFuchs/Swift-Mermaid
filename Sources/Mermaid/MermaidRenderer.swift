@@ -45,9 +45,12 @@ import Foundation
     /// Mermaid also applies its own text and edge limits; a source within this
     /// limit isn't guaranteed to render successfully.
     public nonisolated static let maximumSourceLength = 50_000
+    /// The system font stack used when a theme doesn't name a font.
     nonisolated static let fontFamily = #"-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif"#
 
+    /// The offscreen page that runs Mermaid; one per renderer.
     private let host: WebRenderHost
+    /// Successful renders and parse errors, keyed by source bytes and options.
     private let cache = ArtworkCache()
 
     /// Creates a renderer with its own WebKit host and artwork cache.
@@ -276,6 +279,8 @@ import Foundation
 
     // MARK: Implementation
 
+    /// A validated render request: the source, its options, the resolved ID prefix
+    /// and the cache key. Creating one checks the source length and the prefix.
     struct Request {
         let source: String
         let options: MermaidRenderOptions
@@ -292,10 +297,12 @@ import Foundation
         }
     }
 
+    /// The cache key for `source` and `options`; throws for invalid input.
     nonisolated static func key(_ source: String, _ options: MermaidRenderOptions) throws -> ArtworkCache.Key {
         try Request(source, options).key
     }
 
+    /// Narrows a result to `MermaidError`, wrapping any other error as an engine failure.
     private static func typed(_ result: Result<Artwork, any Error>) -> Result<Artwork, MermaidError> {
         result.mapError { $0 as? MermaidError ?? .engine(String(describing: $0)) }
     }
@@ -322,6 +329,7 @@ import Foundation
         }
     }
 
+    /// Runs `renderMermaid` on the page and creates the PDF of the measured SVG.
     private func drawArtwork(_ request: Request, in view: WebRenderHost.View) async throws -> Artwork {
         let options = try engineOptions(request)
         let r = try await host.call(view, "return await window.renderMermaid(source, options);",
@@ -335,6 +343,7 @@ import Foundation
         return Artwork(pdf: pdf, svg: svg, size: CGSize(width: w, height: h), engineVersion: Self.engineVersion)
     }
 
+    /// The options object passed to `renderMermaid` in `render.js`.
     private func engineOptions(_ request: Request) throws -> [String: Any] {
         let options = request.options
         var result: [String: Any] = [
@@ -353,6 +362,7 @@ import Foundation
         return result
     }
 
+    /// Converts the page's error object; positions must be finite and at least 1.
     nonisolated static func diagnostic(_ object: [String: Any]) -> MermaidDiagnostic {
         func integer(_ key: String) -> Int? {
             guard let value = object[key] as? Double, value.isFinite, value >= 1, value < Double(Int32.max) else { return nil }

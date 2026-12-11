@@ -38,6 +38,7 @@ public final class Artwork: @unchecked Sendable, Codable {
     /// Immutable after creation; only read for drawing.
     let page: CGPDFPage?
 
+    /// Creates artwork from one render; the baseline is the bottom edge.
     init(pdf: Data, svg: String, size: CGSize, engineVersion: String) {
         self.pdf = pdf
         self.svg = svg
@@ -47,10 +48,12 @@ public final class Artwork: @unchecked Sendable, Codable {
         page = Self.firstPage(pdf)
     }
 
+    /// The first page of `pdf`, or `nil` if the data isn't a readable PDF.
     private static func firstPage(_ pdf: Data) -> CGPDFPage? {
         CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init)?.page(at: 1)
     }
 
+    /// The persisted fields; the parsed page is recreated when decoding.
     private enum CodingKeys: String, CodingKey { case pdf, svg, size, engineVersion }
 
     /// Decodes artwork that was encoded with ``encode(to:)``.
@@ -126,7 +129,9 @@ public final class Artwork: @unchecked Sendable, Codable {
 
 /// Draws an `Artwork` at its natural size, scaled down uniformly when narrower space is offered.
 struct ArtworkCanvas: View {
+    /// The artwork to draw.
     let artwork: Artwork
+    /// Whether the canvas may grow beyond the artwork's natural width.
     var allowsUpscaling = false
 
     /// Fit the PDF inside the offered canvas, even if a parent forces its size.
@@ -182,8 +187,11 @@ final class ArtworkCache: @unchecked Sendable {
     private final class Box { let value: Result<Artwork, any Error>; init(_ v: Result<Artwork, any Error>) { value = v } }
     private let cache: NSCache<Key, Box> = { let c = NSCache<Key, Box>(); c.countLimit = 4_000; return c }()
 
+    /// Returns the cached result for `key`, if it hasn't been evicted.
     func value(_ key: Key) -> Result<Artwork, any Error>? { cache.object(forKey: key)?.value }
+    /// Caches a successful render or a parse error.
     func store(_ key: Key, _ value: Result<Artwork, any Error>) { cache.setObject(Box(value), forKey: key) }
+    /// Drops every entry, for example under memory pressure.
     func removeAll() { cache.removeAllObjects() }
 }
 
