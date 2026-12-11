@@ -57,10 +57,12 @@ The cache may evict entries; engine failures and invalid options aren't cached.
 `nil` means no entry is currently available. Calling `render` directly is
 usually sufficient because it checks the cache first.
 
-``MermaidRenderer/render(batch:options:)`` renders several sources while
-holding the renderer once and returns a result for each, so one invalid
-diagram doesn't fail the others. For artwork that should survive a relaunch,
-see <doc:StylingAndDeterminism>.
+``MermaidRenderer/render(batch:)`` renders several ``MermaidRenderer/Request``s
+while holding the renderer once and returns a result for each, so one invalid
+diagram doesn't fail the others. Before drawing, the renderer also asks its
+``MermaidRenderer/store``; for artwork that should survive a relaunch, see
+<doc:StylingAndDeterminism>. A render that times out is tried once more on a
+fresh page before it fails with ``MermaidError/engine(_:)``.
 
 ## Keep one renderer
 

@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 ///
 /// Artwork is immutable after creation and can be passed between tasks. It's
 /// `Codable`, so an app can persist it, for example keyed by
-/// ``MermaidRenderer/contentKey(for:options:)``. Compare ``engineVersion`` with
+/// ``ArtworkKey/digest`` in an ``ArtworkStore``. Compare ``engineVersion`` with
 /// ``MermaidRenderer/engineVersion`` to discard artwork from an older engine.
 public final class Artwork: @unchecked Sendable, Codable {
     /// A single-page vector PDF with a transparent background.
@@ -38,8 +38,16 @@ public final class Artwork: @unchecked Sendable, Codable {
     /// Immutable after creation; only read for drawing.
     let page: CGPDFPage?
 
-    /// Creates artwork from one render; the baseline is the bottom edge.
-    init(pdf: Data, svg: String, size: CGSize, engineVersion: String) {
+    /// Creates artwork from a PDF, its SVG and its size.
+    ///
+    /// The renderer creates artwork; this initializer lets a custom
+    /// ``ArtworkStore`` rebuild it. The baseline is the bottom edge.
+    /// - Parameters:
+    ///   - pdf: One-page PDF data, drawn scaled to `size`.
+    ///   - svg: The SVG markup of the same render.
+    ///   - size: The natural size in points.
+    ///   - engineVersion: The ``MermaidRenderer/engineVersion`` that produced the artwork.
+    public init(pdf: Data, svg: String, size: CGSize, engineVersion: String = MermaidRenderer.engineVersion) {
         self.pdf = pdf
         self.svg = svg
         self.size = size
@@ -89,40 +97,48 @@ public final class Artwork: @unchecked Sendable, Codable {
         try container.encode(engineVersion, forKey: .engineVersion)
     }
 
+    /// The largest bitmap ``png(scale:)`` creates, in pixels.
+    public static let maximumPixelCount = 64_000_000
+
     /// Rasterizes the PDF into a PNG image with a transparent background.
     ///
-    /// The image is in the sRGB color space and is `ceil(size × scale)` pixels
-    /// wide and high. Its resolution metadata is `72 × scale` pixels per inch,
-    /// so apps that honor it (such as Preview, Pages and Word) place the image
-    /// at ``size`` in points.
-    /// - Parameter scale: Pixels per point, for example `2` for Retina
-    ///   displays. Must be positive; the image may be at most 16,384 pixels on
-    ///   each side.
-    /// - Returns: PNG data, or `nil` if the scale is invalid, the image would
-    ///   be too large, or the PDF can't be drawn.
-    public func png(scale: CGFloat = 2) -> Data? {
-        guard scale.isFinite, scale > 0, let page = Self.firstPage(pdf) else { return nil }
+    /// The image is in the sRGB color space and is ``size`` times `scale`
+    /// pixels, rounded up. Its resolution metadata is `72 × scale` pixels per
+    /// inch, so apps that honor it (such as Preview, Pages and Word) place the
+    /// image at ``size`` in points.
+    /// - Parameter scale: Pixels per point, such as 2 or 3 for Retina screens
+    ///   and 4 or more for print.
+    /// - Returns: PNG data.
+    /// - Throws: ``MermaidError/invalidOptions(_:)`` if `scale` isn't finite and
+    ///   positive or the image would exceed ``maximumPixelCount``, and
+    ///   ``MermaidError/engine(_:)`` if drawing or encoding fails.
+    public func png(scale: CGFloat = 2) throws -> Data {
+        guard scale.isFinite, scale > 0 else { throw MermaidError.invalidOptions("scale must be finite and positive") }
+        let width = (size.width * scale).rounded(.up), height = (size.height * scale).rounded(.up)
+        guard width >= 1, height >= 1, width * height <= CGFloat(Self.maximumPixelCount) else {
+            throw MermaidError.invalidOptions("the image would exceed \(Self.maximumPixelCount) pixels")
+        }
+        guard let page = Self.firstPage(pdf) else { throw MermaidError.engine("the PDF has no page") }
         let box = page.getBoxRect(.mediaBox)
-        let width = (box.width * scale).rounded(.up), height = (box.height * scale).rounded(.up)
-        guard width >= 1, height >= 1, width <= 16_384, height <= 16_384,
+        guard box.width > 0, box.height > 0,
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: Int(width), height: Int(height), bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { throw MermaidError.engine("unable to create a bitmap") }
         context.clear(CGRect(x: 0, y: 0, width: width, height: height))
         context.interpolationQuality = .high
-        context.setShouldAntialias(true)
         // PDF and bitmap contexts share a bottom-left origin; keep the top edge aligned.
-        context.translateBy(x: 0, y: height - box.height * scale)
-        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: 0, y: height - size.height * scale)
+        context.scaleBy(x: size.width * scale / box.width, y: size.height * scale / box.height)
         context.translateBy(x: -box.minX, y: -box.minY)
         context.drawPDFPage(page)
-        guard let image = context.makeImage() else { return nil }
         let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        guard let image = context.makeImage(),
+              let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+        else { throw MermaidError.engine("unable to encode PNG") }
         let dpi = 72 * scale
-        let properties: [CFString: Any] = [kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi]
-        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { throw MermaidError.engine("unable to encode PNG") }
         return data as Data
     }
 }

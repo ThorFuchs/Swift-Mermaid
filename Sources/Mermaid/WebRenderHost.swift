@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+// Shared engine host, revision 1. This file is byte-identical in Swift-Mermaid
+// and Swift-KaTeX; change both together and update the SHA-256 recorded in
+// Documentation/ENGINE-PACKAGE-CONTRACT.md.
 import CoreGraphics
 import Foundation
 import WebKit

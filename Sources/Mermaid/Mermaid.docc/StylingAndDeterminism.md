@@ -63,11 +63,14 @@ system. WebKit's text measurement can change with the operating system, which
 can change layout. The PDF has the same geometry as the SVG, but its bytes can
 contain metadata such as a creation date.
 
-To persist artwork, encode ``Artwork`` with any `Encoder` and store it under
-``MermaidRenderer/contentKey(for:options:)``. That key is a SHA-256 digest of the
-engine version, the options and the exact UTF-8 bytes of the source. When
-reading artwork back, discard it if its ``Artwork/engineVersion`` differs from
-``MermaidRenderer/engineVersion``.
+To persist artwork, give the renderer an ``ArtworkStore``. The renderer asks
+the store before it draws and saves every new artwork to it.
+``MermaidRenderer/artworkKey(_:options:)`` returns the ``ArtworkKey`` it uses:
+its ``ArtworkKey/digest`` is a SHA-256 of the exact UTF-8 bytes of the source,
+the options, the ID prefix, the Mermaid version and the renderer's output
+revision, so it suits a file name and artwork from an older engine never
+matches. A disk store encodes ``Artwork`` with any `Encoder`.
+``MemoryArtworkStore`` is the default.
 
 ## Produce SVG for renderers without HTML
 

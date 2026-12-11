@@ -29,6 +29,9 @@ and upstream checks. CI runs all of them; see the
   `Sources/Mermaid/Mermaid.docc` and the README when behavior changes.
 - Add an entry under the unreleased version in [CHANGELOG.md](CHANGELOG.md) for
   user-visible changes, and call out anything that breaks source compatibility.
+- Follow the [engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md)
+  shared with Swift-KaTeX. `WebRenderHost.swift` is the shared host: change it
+  in both packages together and update the checksum in the contract.
 - Keep rendering deterministic: the same source and options must produce
   byte-identical SVG. Bump `MermaidRenderer.engineVersion` when a change can
   alter output.

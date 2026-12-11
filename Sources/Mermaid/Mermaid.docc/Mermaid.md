@@ -73,11 +73,18 @@ Swift 6.4 tools, SwiftUI, and WebKit. It doesn't support Linux or tvOS.
 ### Display and rendering
 
 - ``MermaidView``
+- ``SwiftUICore/View/mermaidRenderer(_:)``
 - ``MermaidRenderer``
 - ``MermaidRenderOptions``
 - ``MermaidTheme``
 - ``MermaidThemeVariables``
 - ``Artwork``
+
+### Persisting artwork
+
+- ``ArtworkKey``
+- ``ArtworkStore``
+- ``MemoryArtworkStore``
 
 ### Errors and diagnostics
 

@@ -20,6 +20,7 @@ public struct MermaidView: View {
     private var usesHTMLLabels = true
     private var renderAction: (@MainActor (Result<Artwork, any Error>) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.mermaidRenderer) private var environmentRenderer
     @State private var state: Phase = .rendering
     @State private var showSource = false
 
@@ -35,7 +36,8 @@ public struct MermaidView: View {
     /// Creates a view with an optional custom renderer and Mermaid theme.
     /// - Parameters:
     ///   - source: The diagram source to render.
-    ///   - renderer: The renderer to use; defaults to the shared renderer.
+    ///   - renderer: The renderer to use. With the default, the shared renderer, the
+    ///     view uses the renderer set with `.mermaidRenderer(_:)`, if any.
     ///   - theme: A fixed Mermaid theme, or `nil` to follow the color scheme.
     public init(_ source: String, renderer: MermaidRenderer = .shared, theme: MermaidTheme? = nil) {
         self._source = .constant(source)
@@ -50,7 +52,8 @@ public struct MermaidView: View {
     /// the view; a binding is a convenience for existing SwiftUI state.
     /// - Parameters:
     ///   - source: A binding to diagram source without a Markdown code fence.
-    ///   - renderer: The renderer to use; defaults to the shared renderer.
+    ///   - renderer: The renderer to use. With the default, the shared renderer, the
+    ///     view uses the renderer set with `.mermaidRenderer(_:)`, if any.
     ///   - theme: A fixed Mermaid theme, or `nil` to follow the color scheme.
     public init(_ source: Binding<String>, renderer: MermaidRenderer = .shared, theme: MermaidTheme? = nil) {
         self._source = source
@@ -108,6 +111,11 @@ public struct MermaidView: View {
         return view
     }
 
+    /// The initializer's renderer, or the environment's when the initializer used the shared one.
+    private var activeRenderer: MermaidRenderer {
+        renderer === MermaidRenderer.shared ? (environmentRenderer ?? renderer) : renderer
+    }
+
     private var resolvedTheme: MermaidTheme { theme ?? (colorScheme == .dark ? .dark : .default) }
 
     /// The render options for the current theme and modifiers.
@@ -146,7 +154,7 @@ public struct MermaidView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Diagram"))
         .accessibilityValue(Text(source))
-        .task(id: RenderID(source: source, options: options, renderer: ObjectIdentifier(renderer))) { await render() }
+        .task(id: RenderID(source: source, options: options, renderer: ObjectIdentifier(activeRenderer))) { await render() }
     }
 
     private func sourceView(note: String?) -> some View {
@@ -163,6 +171,7 @@ public struct MermaidView: View {
     private func render() async {
         guard !Task.isCancelled else { return }
         let options = self.options
+        let renderer = activeRenderer
         if let hit = renderer.cached(source, options: options) { apply(hit); return }
         state = .rendering
         do {

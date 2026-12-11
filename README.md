@@ -90,7 +90,7 @@ let artwork = try await MermaidRenderer.shared.render(source, dark: true)
 artwork.pdf   // one-page vector PDF, for export or printing
 artwork.svg   // SVG markup from the same render
 artwork.size  // natural size in points
-artwork.png(scale: 2)  // transparent sRGB PNG that keeps the size in points
+try artwork.png(scale: 2)  // transparent sRGB PNG that keeps the size in points
 ```
 
 For an editor, pass either the current `String` or a binding. The view
@@ -165,10 +165,14 @@ let artwork = try await MermaidRenderer.shared.render(source, options: options)
   `%%{init}%%` directives from changing the theme, theme CSS or fonts.
   `MermaidView` follows the same default; use `.themeLocked(false)` for
   diagrams that style themselves.
-- **Persistence.** `Artwork` is `Codable` and records its `engineVersion`;
-  `MermaidRenderer.contentKey(for:options:)` gives a stable SHA-256 key.
-- **Batches.** `render(batch:options:)` renders several diagrams in one turn of
-  the renderer and returns a result per diagram.
+- **Persistence.** `Artwork` is `Codable` and records its `engineVersion`.
+  Pass an `ArtworkStore` to `MermaidRenderer(store:)` to share artwork across
+  renderers and launches; `MermaidRenderer.artworkKey(_:options:)` returns the
+  key, whose `digest` suits a file name.
+- **Batches.** `render(batch:)` renders several `MermaidRenderer.Request`s in
+  one turn of the renderer and returns a result per diagram.
+- **Environment.** `.mermaidRenderer(_:)` on an ancestor view sets the renderer
+  for every `MermaidView` below it.
 
 By default, `MermaidView` follows the light or dark appearance and scales down
 to fit without scaling beyond the natural size. It offers **Show Source** and **Copy Source**
@@ -221,7 +225,9 @@ report vulnerabilities using [SECURITY.md](SECURITY.md).
 ## Related projects
 
 Swift-Mermaid is one of a family of public Swift packages for Markdown
-documents with code, math and diagrams:
+documents with code, math and diagrams. It and Swift-KaTeX follow the same
+[engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md): the same
+WebKit host, API shape, output formats and project setup.
 
 | Package | Relationship |
 | --- | --- |

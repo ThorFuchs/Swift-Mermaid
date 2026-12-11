@@ -12,8 +12,9 @@ public enum MermaidError: Error, Sendable, Equatable {
     case parse(MermaidDiagnostic)
     /// The source exceeds `MermaidRenderer.maximumSourceLength`.
     case tooLong
-    /// The render options are invalid, for example an ID prefix with
-    /// unsupported characters or a theme color Mermaid can't parse.
+    /// An argument is invalid, for example an ID prefix with unsupported
+    /// characters, a theme color Mermaid can't parse, or a PNG scale that
+    /// isn't positive.
     ///
     /// The associated string describes the problem. Invalid options aren't cached.
     case invalidOptions(String)
@@ -28,6 +29,8 @@ public enum MermaidError: Error, Sendable, Equatable {
 ///
 /// ``line`` and ``column`` are 1-based and refer to the source passed to the
 /// renderer, including any front matter, `%%{init}%%` directives and comments.
+/// ``column`` and ``utf16Offset`` count UTF-16 code units, like `NSRange` and
+/// text views; `String.Index(utf16Offset:in:)` converts the offset.
 /// Mermaid reports positions for most diagram types, but not all; a position
 /// is a best-effort hint for highlighting, not an exact span. ``message`` is
 /// Mermaid's own text, which can number lines differently and can change
@@ -44,6 +47,8 @@ public struct MermaidDiagnostic: Hashable, Sendable, Codable, CustomStringConver
     /// Mermaid's identifier for the detected diagram type, such as
     /// `"flowchart-v2"` or `"sequence"`, or `nil` when no registered type matches.
     public var diagramType: String?
+    /// The zero-based offset of the error in the source, in UTF-16 code units, if known.
+    public var utf16Offset: Int?
 
     /// Creates a diagnostic.
     /// - Parameters:
@@ -51,11 +56,13 @@ public struct MermaidDiagnostic: Hashable, Sendable, Codable, CustomStringConver
     ///   - line: The 1-based line of the error, if known.
     ///   - column: The 1-based column of the error, if known.
     ///   - diagramType: Mermaid's identifier for the detected diagram type, if any.
-    public init(message: String, line: Int? = nil, column: Int? = nil, diagramType: String? = nil) {
+    ///   - utf16Offset: The zero-based offset of the error in UTF-16 code units, if known.
+    public init(message: String, line: Int? = nil, column: Int? = nil, diagramType: String? = nil, utf16Offset: Int? = nil) {
         self.message = message
         self.line = line
         self.column = column
         self.diagramType = diagramType
+        self.utf16Offset = utf16Offset
     }
 
     /// Creates a diagnostic that has only a message.
