@@ -16,6 +16,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  lint:
+    name: Scripts and resources
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check shell scripts
+        run: shellcheck Scripts/*.sh
+      - name: Check Python scripts
+        run: python3 -m py_compile Scripts/*.py
+      - name: Check the page script
+        run: node --check Sources/Mermaid/Resources/render.js
+      - name: Check JSON manifests
+        run: >-
+          python3 -c 'import json, sys; [json.load(open(p, encoding="utf-8")) for p in sys.argv[1:]]'
+          Upstream.json Licenses/third-party.json Scripts/upstream/package.json Scripts/upstream/package-lock.json
+
   apple:
     name: Apple platforms / Xcode 27.2
     runs-on: xcode-27

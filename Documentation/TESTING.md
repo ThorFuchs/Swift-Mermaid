@@ -16,6 +16,9 @@ type detection, batches, PNG export and `Codable` artwork.
 On macOS the suite also renders every Mermaid code block in the DocC diagram
 syntax guides using the bundled engine; it reads those guides from the checkout.
 
+A separate Linux CI job checks the shell scripts with `shellcheck`, compiles
+the Python scripts, syntax-checks `render.js` and validates the JSON manifests.
+
 CI also runs tests on an iOS simulator and builds for the visionOS simulator;
 a build alone is not a runtime test. Check CI results for the commit under
 review. On a local Xcode installation, use the commands in

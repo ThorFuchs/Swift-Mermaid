@@ -7,8 +7,11 @@
    review of the sample PDFs in both themes. Investigate any failures.
 3. Ensure CI passes on the release commit and the README requirements and
    supported-platform claims match the evidence.
-4. Commit the release changes, create a version tag on that commit, and publish
+4. Set the version and release date in `CITATION.cff` and the `from:` version
+   in the README and `GettingStarted.md`.
+5. Commit the release changes, create a version tag on that commit, and publish
    release notes that include user-visible changes and the Mermaid version.
+   The Swift Package Index rebuilds the documentation for the new tag.
 
 To update Mermaid, run `Scripts/update-upstream.sh <exact-version>`, follow its
 instructions, and review the resulting diff. The script reports the upstream

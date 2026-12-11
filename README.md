@@ -1,5 +1,10 @@
 # Swift-Mermaid
 
+[![CI](https://github.com/ThorFuchs/Swift-Mermaid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Mermaid/actions/workflows/ci.yml)
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FThorFuchs%2FSwift-Mermaid%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/ThorFuchs/Swift-Mermaid)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FThorFuchs%2FSwift-Mermaid%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/ThorFuchs/Swift-Mermaid)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 [Mermaid](https://mermaid.js.org) diagrams for SwiftUI, rendered by bundled
 Mermaid 12.3.0 into **vector PDF and SVG artwork**. Rendering uses a local,
 offscreen WebKit view; the SwiftUI view draws the resulting PDF natively.
@@ -228,11 +233,21 @@ for its current security and resource limits.
 
 ## Documentation
 
-In Xcode, select **Product > Build Documentation** to browse the DocC API
-reference and guides. To validate and build a documentation archive locally,
+The DocC API reference and guides are published on the
+[Swift Package Index](https://swiftpackageindex.com/ThorFuchs/Swift-Mermaid).
+In Xcode, select **Product > Build Documentation** to browse them locally. To validate and build a documentation archive locally,
 run `Scripts/build-docc.sh`; the archive is written to `.build/Mermaid.doccarchive`.
 The catalog includes syntax guides for the diagram types in the gallery,
 with links to the complete documentation for the bundled Mermaid version.
+
+## Contributing and support
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before
+opening a pull request, ask questions and report bugs in
+[GitHub Issues](https://github.com/ThorFuchs/Swift-Mermaid/issues) as described
+in [SUPPORT.md](SUPPORT.md), and report vulnerabilities privately as described
+in [SECURITY.md](SECURITY.md). Everyone taking part follows the
+[community standards](CODE_OF_CONDUCT.md).
 
 ## Development and releases
 

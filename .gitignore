@@ -3,3 +3,5 @@
 .swiftpm/
 *.xcuserstate
 xcuserdata/
+*.doccarchive
+node_modules/

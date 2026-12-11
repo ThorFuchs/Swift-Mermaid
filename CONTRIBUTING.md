@@ -1,18 +1,48 @@
 # Contributing
 
-Open an issue for a reproducible bug or focused proposal, or submit a pull
-request against `main`. Use Swift 6.4 and Xcode 27.2 or newer. The package has
-no external Swift dependencies; rendering tests require a working WebKit
-content process.
+Thanks for helping improve Swift-Mermaid. Open an issue for a reproducible bug
+or a focused proposal before starting larger work, then submit a pull request
+against `main`.
 
-Add a regression test for a behavioral fix and document public API changes.
-Run `swift test` and `swift test -c release` on macOS. For platform changes,
-run the simulator checks in [CI](.github/workflows/ci.yml), where available.
-Describe the change, results and any checks you could not run in the pull request.
-See [testing](Documentation/TESTING.md) for visual and upstream checks.
+## Set up
 
-Do not hand-edit the vendored Mermaid distribution. Follow the update process
-in [RELEASING.md](RELEASING.md). Contributions are licensed under the
-[Apache License 2.0](LICENSE), section 5. Follow the
-[community standards](CODE_OF_CONDUCT.md) and report vulnerabilities privately
-as described in [SECURITY.md](SECURITY.md).
+Use macOS with Xcode 27.2 or newer (Swift 6.4). The package has no external
+Swift dependencies; rendering tests need a working WebKit content process.
+
+```sh
+swift build
+swift test                       # debug
+swift test -c release            # release
+Scripts/build-docc.sh            # DocC, symbol documentation and guide examples
+Scripts/build-and-run-gallery.sh # open the example gallery app
+```
+
+[Testing](Documentation/TESTING.md) describes the simulator, visual, benchmark
+and upstream checks. CI runs all of them; see the
+[workflow](.github/workflows/ci.yml).
+
+## Make a change
+
+- Keep changes focused, and add a regression test for every behavioral fix.
+- Document every public symbol with a DocC comment; `Scripts/build-docc.sh`
+  fails on undocumented public API and on DocC warnings. Update the guides in
+  `Sources/Mermaid/Mermaid.docc` and the README when behavior changes.
+- Add an entry under the unreleased version in [CHANGELOG.md](CHANGELOG.md) for
+  user-visible changes, and call out anything that breaks source compatibility.
+- Keep rendering deterministic: the same source and options must produce
+  byte-identical SVG. Bump `MermaidRenderer.engineVersion` when a change can
+  alter output.
+- Keep shell scripts `shellcheck`-clean and files in the style of
+  [`.editorconfig`](.editorconfig).
+- Don't hand-edit the vendored Mermaid distribution, its lockfile or the
+  generated licence inventory. Use `Scripts/update-upstream.sh` as described in
+  [RELEASING.md](RELEASING.md).
+
+In the pull request, describe the problem, the change and the checks you ran,
+including any you couldn't run.
+
+## Licensing and conduct
+
+Contributions are licensed under the [Apache License 2.0](LICENSE), section 5.
+Follow the [community standards](CODE_OF_CONDUCT.md), and report
+vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
