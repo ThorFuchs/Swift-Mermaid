@@ -178,6 +178,24 @@ Artwork has a transparent background. Dark-theme artwork is intended for a
 dark background; light lines and text can be difficult to see on a white PDF
 viewer or printed page. Choose the light theme when exporting for white paper.
 
+## Performance
+
+Release build on the GitHub Actions `xcode-27` macOS runner (Xcode 27.2), measured
+by `SWIFT_MERMAID_BENCHMARK=1 swift test -c release --filter RenderBenchmark`
+(CI run of 2026-12-10; absolute times vary with hardware and load):
+
+| Step | Time |
+| --- | --- |
+| First render on a new renderer (WebKit start, page load, Mermaid evaluation, flowchart) | 2,275 ms |
+| `prewarm()` on a new renderer | 664 ms |
+| First render after `prewarm()` | 82 ms |
+| Warm render, 8 common diagram types | mean 77 ms, max 113 ms (614 ms total) |
+| `render(batch:)` of the same 8 diagrams, warm | 367 ms |
+| 8 cache hits | < 1 ms |
+| `png(scale: 2)` of a flowchart | 9 ms |
+
+Keep one renderer and prewarm it; the start-up cost dominates everything else.
+
 ## Requirements
 
 - Swift 6.4 tools and Xcode 27.2 or newer.
