@@ -82,12 +82,10 @@ size; the view preserves its aspect ratio.
 
 ## Mermaid and other renderers
 
-Swift-Mermaid bundles **Mermaid 12.3.0**. Other renderers, such as the Mermaid
-adapter in [Swift-MD-Adapters](https://github.com/ThorFuchs/Swift-MD-Adapters),
-which uses the separate Pele engine, can parse the same input differently and
-support different features, layout and output. The eight compatibility examples
-shared with Swift-MD are smoke tests, not proof of equivalence. Test your
-diagrams with each renderer you target.
+Swift-Mermaid bundles **Mermaid 12.3.0**. Other Mermaid renderers can parse the
+same input differently and support different features, layout and output. The
+eight compatibility examples shared with Swift-MD are smoke tests, not proof of
+equivalence. Test your diagrams with each renderer you target.
 
 ## Topics
 
