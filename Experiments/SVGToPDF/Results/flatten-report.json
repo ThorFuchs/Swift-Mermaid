@@ -1,0 +1,86 @@
+[
+  {
+    "name": "01-flowchart-rich",
+    "foreignObjects": 8,
+    "replaced": 8,
+    "flattenMs": 15
+  },
+  {
+    "name": "02-flowchart-markdown",
+    "foreignObjects": 3,
+    "replaced": 3,
+    "flattenMs": 6
+  },
+  {
+    "name": "03-sequence",
+    "foreignObjects": 0,
+    "replaced": 0,
+    "flattenMs": 5
+  },
+  {
+    "name": "04-class",
+    "foreignObjects": 13,
+    "replaced": 13,
+    "flattenMs": 13
+  },
+  {
+    "name": "05-state",
+    "foreignObjects": 10,
+    "replaced": 10,
+    "flattenMs": 10
+  },
+  {
+    "name": "06-er",
+    "foreignObjects": 21,
+    "replaced": 21,
+    "flattenMs": 7
+  },
+  {
+    "name": "07-gantt",
+    "foreignObjects": 0,
+    "replaced": 0,
+    "flattenMs": 3
+  },
+  {
+    "name": "08-pie",
+    "foreignObjects": 0,
+    "replaced": 0,
+    "flattenMs": 2
+  },
+  {
+    "name": "09-mindmap",
+    "foreignObjects": 21,
+    "replaced": 21,
+    "flattenMs": 7
+  },
+  {
+    "name": "10-timeline",
+    "foreignObjects": 0,
+    "replaced": 0,
+    "flattenMs": 4
+  },
+  {
+    "name": "11-journey",
+    "foreignObjects": 6,
+    "replaced": 6,
+    "flattenMs": 5
+  },
+  {
+    "name": "12-gitgraph",
+    "foreignObjects": 0,
+    "replaced": 0,
+    "flattenMs": 3
+  },
+  {
+    "name": "13-quadrant",
+    "foreignObjects": 0,
+    "replaced": 0,
+    "flattenMs": 3
+  },
+  {
+    "name": "14-sankey",
+    "foreignObjects": 0,
+    "replaced": 0,
+    "flattenMs": 2
+  }
+]

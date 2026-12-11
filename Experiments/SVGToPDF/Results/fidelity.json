@@ -1,0 +1,824 @@
+[
+ {
+  "name": "01-flowchart-rich",
+  "raw.resvg": null,
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   2.1,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   2.3,
+   [
+    1,
+    0
+   ]
+  ],
+  "native.chrome": [
+   12.9,
+   [
+    58,
+    26
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   5.6,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "02-flowchart-markdown",
+  "raw.resvg": null,
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   2.5,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   2.8,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   13.4,
+   [
+    170,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   9.0,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "03-sequence",
+  "raw.resvg": [
+   8.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   7.9,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   9.3,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   10.5,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "04-class",
+  "raw.resvg": [
+   4.3,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.1,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   3.4,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   3.7,
+   [
+    1,
+    0
+   ]
+  ],
+  "native.chrome": [
+   12.1,
+   [
+    116,
+    2
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   6.5,
+   [
+    0,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "05-state",
+  "raw.resvg": [
+   3.7,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.1,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   2.2,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   2.4,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   25.0,
+   [
+    122,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   4.3,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "06-er",
+  "raw.resvg": [
+   5.6,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.1,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   2.8,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   3.2,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   17.8,
+   [
+    52,
+    56
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   7.0,
+   [
+    1,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "07-gantt",
+  "raw.resvg": [
+   2.8,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   2.8,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   2.8,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   2.8,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "08-pie",
+  "raw.resvg": [
+   4.1,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   4.1,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   4.2,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   4.2,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "09-mindmap",
+  "raw.resvg": [
+   4.9,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   3.0,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   3.8,
+   [
+    1,
+    0
+   ]
+  ],
+  "native.chrome": [
+   59.6,
+   [
+    64,
+    76
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   6.0,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "10-timeline",
+  "raw.resvg": [
+   7.3,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   7.7,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   8.6,
+   [
+    1,
+    0
+   ]
+  ],
+  "native.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   8.3,
+   [
+    1,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "11-journey",
+  "raw.resvg": [
+   8.2,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   5.4,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   5.5,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   8.3,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "12-gitgraph",
+  "raw.resvg": [
+   9.8,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   9.8,
+   [
+    1,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   10.3,
+   [
+    1,
+    0
+   ]
+  ],
+  "native.chrome": [
+   5.8,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   10.4,
+   [
+    1,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "13-quadrant",
+  "raw.resvg": [
+   2.9,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   2.9,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   2.9,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   2.9,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "14-sankey",
+  "raw.resvg": [
+   0.5,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.chrome": [
+   0.2,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.resvg": [
+   0.5,
+   [
+    0,
+    0
+   ]
+  ],
+  "flat.pdf": [
+   0.5,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.chrome": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "native.pdf vs native.chrome": [
+   0.5,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-bar",
+  "resvg": [
+   2.5,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   2.7,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-candlestick",
+  "resvg": [
+   2.6,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   3.0,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-force",
+  "resvg": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-funnel",
+  "resvg": [
+   0.5,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   0.5,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-gauge",
+  "resvg": [
+   9.8,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   9.4,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-heatmap",
+  "resvg": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   0.4,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-line",
+  "resvg": [
+   5.1,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   5.9,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-pie",
+  "resvg": [
+   1.7,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   1.6,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-radar",
+  "resvg": [
+   3.3,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   2.8,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-sankey",
+  "resvg": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-scatter",
+  "resvg": [
+   4.4,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   4.8,
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "echarts-treemap",
+  "resvg": [
+   0.1,
+   [
+    0,
+    0
+   ]
+  ],
+  "pdf": [
+   0.0,
+   [
+    0,
+    0
+   ]
+  ]
+ }
+]
