@@ -15,7 +15,7 @@ symbol=$(find "$scratch" -type f -name Mermaid.symbols.json -print -quit)
 test -n "$symbol"
 symbol_dir=$(dirname -- "$symbol")
 # The module's own graph plus its extensions of other modules, such as Mermaid@SwiftUICore.
-python3 Scripts/check-symbol-documentation.py "$symbol_dir"/Mermaid.symbols.json "$symbol_dir"/Mermaid@*.symbols.json
+python3 Scripts/check-symbol-documentation.py "$symbol_dir" Mermaid
 module_dir=$(swift build --scratch-path "$scratch" --show-bin-path)
 python3 Scripts/check-docc-examples.py "$module_dir"
 temp=$(mktemp -d "${TMPDIR:-/tmp}/swift-mermaid-docc.XXXXXXXX")
