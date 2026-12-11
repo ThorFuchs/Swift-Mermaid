@@ -3,12 +3,12 @@
 # Build and validate the public documentation without external dependencies.
 # Usage: Scripts/build-docc.sh [scratch-directory] [output-archive]
 set -eu
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 scratch=${1:-"$root/.build/docc-build"}
 output=${2:-"$root/.build/Mermaid.doccarchive"}
 mkdir -p "$scratch" "$(dirname -- "$output")"
-scratch=$(CDPATH= cd -- "$scratch" && pwd)
-output="$(CDPATH= cd -- "$(dirname -- "$output")" && pwd)/$(basename -- "$output")"
+scratch=$(CDPATH='' cd -- "$scratch" && pwd)
+output="$(CDPATH='' cd -- "$(dirname -- "$output")" && pwd)/$(basename -- "$output")"
 cd "$root"
 swift package --scratch-path "$scratch" dump-symbol-graph --skip-synthesized-members
 symbol=$(find "$scratch" -type f -name Mermaid.symbols.json -print -quit)
