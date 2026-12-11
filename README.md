@@ -65,7 +65,7 @@ Add `https://github.com/ThorFuchs/Swift-Mermaid.git` in Xcode and select the
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ThorFuchs/Swift-Mermaid.git", from: "0.2.0"),
+    .package(url: "https://github.com/ThorFuchs/Swift-Mermaid.git", from: "0.3.0"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
