@@ -56,7 +56,7 @@ extension WebKitTestSuite {
         "pie\n \"A\" : 2\n \"B\" : 3",
         "mindmap\n  root((Root))\n    Child",
     ]) func rendersSwiftMDCompatibilitySamples(_ source: String) async throws {
-        // Shared syntax examples, not a guarantee that Mermaid and Pele render identically.
+        // Shared syntax examples, not a guarantee that other Mermaid renderers behave identically.
         let artwork = try await renderer.render(source)
         #expect(artwork.page != nil && artwork.size.width > 0 && artwork.size.height > 0)
     }

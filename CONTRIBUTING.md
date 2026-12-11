@@ -44,5 +44,5 @@ including any you couldn't run.
 ## Licensing and conduct
 
 Contributions are licensed under the [Apache License 2.0](LICENSE), section 5.
-Follow the [community standards](CODE_OF_CONDUCT.md), and report
+Follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report
 vulnerabilities privately as described in [SECURITY.md](SECURITY.md).

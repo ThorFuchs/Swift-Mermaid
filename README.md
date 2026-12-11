@@ -218,18 +218,19 @@ have separate deadlines, rather than one end-to-end deadline. See the
 [security model](Documentation/SECURITY-MODEL.md) for details and limitations;
 report vulnerabilities using [SECURITY.md](SECURITY.md).
 
-## Related project
+## Related projects
 
-[Swift-MD's development branch](https://github.com/ThorFuchs/Swift-MD/tree/feature/restore-compiler-cli)
-has an experimental, opt-in server-side adapter for `mermaid` code fences.
-It runs Pele 1.13.0 in
-an explicitly configured local Node process and emits validated SVG into HTML;
-Swift-Mermaid uses Mermaid 12.3.0 in WebKit and produces PDF artwork. Eight
-basic diagram examples are exercised by both projects, but their supported
-syntax, rendering and error behavior can differ. Swift-MD disables links and
-images, fixes its Gantt clock and limits source to 16,384 UTF-8 bytes; see its
-[adapter documentation](https://github.com/ThorFuchs/Swift-MD/blob/feature/restore-compiler-cli/Adapters/SwiftMDBlocks/README.md)
-for its current security and resource limits.
+Swift-Mermaid is one of a family of public Swift packages for Markdown
+documents with code, math and diagrams:
+
+| Package | Relationship |
+| --- | --- |
+| [Swift-KaTeX](https://github.com/ThorFuchs/Swift-KaTeX) | TeX mathematics for SwiftUI with the same design: bundled KaTeX in offscreen WebKit, producing vector PDF artwork. |
+| [Swift-GFM](https://github.com/ThorFuchs/Swift-GFM) | GitHub Flavored Markdown parsing with typed ASTs and source positions; a host can find `mermaid` code fences there and render them here. |
+| [Swift-MD](https://github.com/ThorFuchs/Swift-MD) | A Swift Markdown compiler with HTML and document export. |
+| [Swift-MD-Adapters](https://github.com/ThorFuchs/Swift-MD-Adapters) | Adapters for Swift-MD, including its own Mermaid SVG adapter. That adapter uses the separate Pele engine, so supported syntax, layout and errors can differ from Swift-Mermaid's bundled Mermaid. |
+| [Swift-Typst](https://github.com/ThorFuchs/Swift-Typst) | Embedded Typst for PDF generation. Typst draws SVG with usvg, so render diagrams for it with `htmlLabels: false`, or use PNG artwork. |
+| [Swift-Highlight](https://github.com/ThorFuchs/Swift-Highlight) | Native syntax highlighting for the code blocks next to your diagrams. |
 
 ## Documentation
 
@@ -247,7 +248,7 @@ opening a pull request, ask questions and report bugs in
 [GitHub Issues](https://github.com/ThorFuchs/Swift-Mermaid/issues) as described
 in [SUPPORT.md](SUPPORT.md), and report vulnerabilities privately as described
 in [SECURITY.md](SECURITY.md). Everyone taking part follows the
-[community standards](CODE_OF_CONDUCT.md).
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Development and releases
 
