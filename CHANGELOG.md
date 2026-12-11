@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-11)
 
 ### Breaking changes
 
@@ -54,7 +54,16 @@
 - `Scripts/update-upstream.sh` pins Mermaid in `Scripts/upstream/package-lock.json`
   and installs it with `npm ci`; `--notices` regenerates only the notices.
 - The gallery opts out of the theme lock because its examples style themselves.
+- `script/build_and_run.sh` moved to `Scripts/build-and-run-gallery.sh`.
 - Continue bundling Mermaid 12.3.0.
+
+### Project
+
+- Adopt the Contributor Covenant 2.1 as the Code of Conduct.
+- Add `CITATION.cff`, `CODEOWNERS`, `.editorconfig`, a feature request form, a
+  pull request checklist, a Swift Package Index manifest for hosted
+  documentation, README badges, and a Linux CI job for scripts and manifests.
+- Point the README's related projects to the public companion packages.
 
 ## 0.1.5 (2026-11-18)
 
