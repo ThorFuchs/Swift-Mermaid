@@ -9,6 +9,14 @@
   bundled Mermaid, listed in `catalog.json`. Tests check the manifest and
   render every example on macOS. Swift-Diagram-Gallery copies the catalogue at
   build time.
+- [Known upstream issues](Documentation/KNOWN-UPSTREAM-ISSUES.md): bugs in the
+  bundled Mermaid 12.3.0 that affect rendering, with reproductions and
+  workarounds.
+
+### Changed
+
+- The README and the styling guide say that the gallery and catalogue sources
+  style themselves and need `lockTheme: false` or `.themeLocked(false)`.
 
 ### Fixed
 

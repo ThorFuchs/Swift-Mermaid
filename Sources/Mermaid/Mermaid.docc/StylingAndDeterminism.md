@@ -46,6 +46,19 @@ document has the app's style. Other settings in the source, such as layout
 options, still apply. Set `lockTheme` to `false`, or use
 ``MermaidView/themeLocked(_:)``, for diagrams that should style themselves.
 
+The diagrams of the gallery app and the example catalogue in the package
+repository (`Examples/MermaidGallery` and `Examples/Catalog`) style themselves
+with `%%{init}%%` directives, front matter, `classDef` and theme CSS. With the
+theme locked they render, but without their colors and fonts:
+
+```swift
+let options = MermaidRenderOptions(theme: .default, lockTheme: false)
+let artwork = try await MermaidRenderer.shared.render(source, options: options)
+
+// In SwiftUI
+MermaidView(source).themeLocked(false)
+```
+
 ## Embed several SVGs in one page
 
 Each SVG contains IDs, and its stylesheet is scoped to the root ID. The root
