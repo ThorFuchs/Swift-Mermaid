@@ -208,7 +208,7 @@ Keep one renderer and prewarm it; the start-up cost dominates everything else.
 ## Requirements
 
 - Swift 6.4 tools and Xcode 27.2 or newer.
-- macOS 14, iOS 17 or visionOS 1. Runtime tests have been run on macOS and the iOS simulator; the visionOS
+- macOS 15, iOS 18 or visionOS 2. Runtime tests have been run on macOS and the iOS simulator; the visionOS
   simulator build has been checked, but runtime tests are pending. Check CI
   for the current result.
 - SwiftUI and WebKit are required; Linux and tvOS are not supported.

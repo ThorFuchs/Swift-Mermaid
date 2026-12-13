@@ -16,8 +16,8 @@ following dependency and product to your manifest:
 .product(name: "Mermaid", package: "Swift-Mermaid")
 ```
 
-The package requires Swift 6.4 tools and supports macOS 14, iOS 17, and
-visionOS 1 or later.
+The package requires Swift 6.4 tools and supports macOS 15, iOS 18, and
+visionOS 2 or later.
 
 ## Show a diagram
 

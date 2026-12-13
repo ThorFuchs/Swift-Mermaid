@@ -17,7 +17,7 @@ graph LR
 """)
 ```
 
-The package supports macOS 14, iOS 17, and visionOS 1 or later. It requires
+The package supports macOS 15, iOS 18, and visionOS 2 or later. It requires
 Swift 6.4 tools, SwiftUI, and WebKit. It doesn't support Linux or tvOS.
 
 ## Topics

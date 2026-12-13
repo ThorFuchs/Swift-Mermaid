@@ -10,7 +10,7 @@ From the repository root, build and open the app:
 Scripts/build-and-run-gallery.sh
 ```
 
-The app requires macOS 14 or later and the Swift/Xcode version listed in the
+The app requires macOS 15 or later and the Swift/Xcode version listed in the
 [main README](../../README.md#requirements). It is a separate example package;
 the Swift-Mermaid library also supports iOS and visionOS.
 
