@@ -10,6 +10,15 @@
   render every example on macOS. Swift-Diagram-Gallery copies the catalogue at
   build time.
 
+### Fixed
+
+- On Apple platforms, text with an empty line no longer fails with "svg
+  element not in render tree": event modeling frames with inline data
+  (`{ ... }`) and sequence messages or other measured labels with two `<br/>`
+  in a row. Mermaid 12.3.0 measures an empty line as a zero-width space, which
+  WebKit measures as 0×0; the page script now gives such a line one line's
+  height. See [known upstream issues](Documentation/KNOWN-UPSTREAM-ISSUES.md).
+
 ## 0.4.0 (2026-12-13)
 
 ### Breaking changes

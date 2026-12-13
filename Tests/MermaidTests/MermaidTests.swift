@@ -115,6 +115,25 @@ extension WebKitTestSuite {
         #expect(a !== b)
     }
 
+    /// Mermaid measures an empty text line with a zero-width space; WebKit's `getBBox` gives that
+    /// 0×0, which Mermaid 12.3.0 reports as "svg element not in render tree" (see
+    /// Documentation/KNOWN-UPSTREAM-ISSUES.md). The page script gives such a line one line's height.
+    @Test(arguments: [
+        "eventmodeling\n    tf 01 cmd ReserveTable\n    tf 02 evt Booking.TableReserved ->> 01 { \"table\": 7, \"guests\": 4 }",
+        "sequenceDiagram\n    Alice->>Bob: first line<br/><br/>after an empty line",
+    ]) func emptyMeasuredLinesRender(_ source: String) async throws {
+        let renderer = MermaidRenderer()
+        let artwork = try await renderer.render(source)
+        #expect(artwork.page != nil && artwork.size.width > 40 && artwork.size.height > 20)
+    }
+
+    @Test func emptyMeasuredLineHasHeight() async throws {
+        let renderer = MermaidRenderer()
+        let one = try await renderer.render("sequenceDiagram\n    Alice->>Bob: first line<br/>second line")
+        let gap = try await renderer.render("sequenceDiagram\n    Alice->>Bob: first line<br/><br/>second line")
+        #expect(gap.size.height > one.size.height, "the empty line adds height")
+    }
+
     @Test func wideDiagramKeepsItsNaturalSize() async throws {
         let nodes = (0..<30).map { "  N\($0)[Node \($0)] --> N\($0 + 1)[Node \($0 + 1)]" }.joined(separator: "\n")
         let art = try await renderer.render("graph LR\n" + nodes)
