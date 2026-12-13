@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "MermaidGallery",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     dependencies: [.package(path: "../..")],
     targets: [
         .target(name: "GalleryContent", dependencies: [.product(name: "Mermaid", package: "Swift-Mermaid")], resources: [.copy("Diagrams")]),
