@@ -1250,7 +1250,7 @@
           "features": [
             "namespaces as lanes",
             "source frames (->>)",
-            "inline data"
+            "read model fed by two events"
           ],
           "darkSafe": false
         },
@@ -1262,8 +1262,7 @@
           "features": [
             "processor (pcr)",
             "several streams",
-            "multiple sources",
-            "inline data"
+            "multiple sources"
           ],
           "darkSafe": false
         }
