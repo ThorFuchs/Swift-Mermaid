@@ -15,6 +15,9 @@ byte-identical output, ID prefixes, theme locking, parse-error positions,
 type detection, batches, PNG export and `Codable` artwork.
 On macOS the suite also renders every Mermaid code block in the DocC diagram
 syntax guides using the bundled engine; it reads those guides from the checkout.
+It also checks `Examples/Catalog/catalog.json` against the catalogue files
+and renders every catalogue example, with the theme unlocked, and the
+dark-safe ones again with the dark theme.
 
 A separate Linux CI job checks the shell scripts with `shellcheck`, compiles
 the Python scripts, syntax-checks `render.js` and validates the JSON manifests.

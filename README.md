@@ -13,7 +13,8 @@ offscreen WebKit view; the SwiftUI view draws the resulting PDF natively.
 
 These examples are rendered with `MermaidView`. Explore them interactively in
 the [macOS gallery app](Examples/MermaidGallery/README.md), or open the source
-for any diagram below.
+for any diagram below. The [example catalogue](Examples/Catalog/README.md) has
+simple, advanced and showcase examples for all 32 diagram types.
 
 | | |
 | :--- | :--- |

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- An example catalogue in `Examples/Catalog`: 96 original examples, a simple,
+  an advanced and a showcase example for each of the 32 diagram types of the
+  bundled Mermaid, listed in `catalog.json`. Tests check the manifest and
+  render every example on macOS. Swift-Diagram-Gallery copies the catalogue at
+  build time.
+
 ## 0.4.0 (2026-12-13)
 
 ### Breaking changes
