@@ -1,5 +1,6 @@
 # Swift-Mermaid
 
+[![Version](https://img.shields.io/github/v/tag/ThorFuchs/Swift-Mermaid?sort=semver&filter=%21bridge-%2A&label=version)](https://github.com/ThorFuchs/Swift-Mermaid/tags)
 [![CI](https://github.com/ThorFuchs/Swift-Mermaid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Mermaid/actions/workflows/ci.yml)
 [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FThorFuchs%2FSwift-Mermaid%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/ThorFuchs/Swift-Mermaid)
 [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FThorFuchs%2FSwift-Mermaid%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/ThorFuchs/Swift-Mermaid)
@@ -224,10 +225,25 @@ report vulnerabilities using [SECURITY.md](SECURITY.md).
 
 ## Related projects
 
-Swift-Mermaid is one of a family of public Swift packages for Markdown
-documents with code, math and diagrams. It and Swift-KaTeX follow the same
-[engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md): the same
-WebKit host, API shape, output formats and project setup.
+Swift-Mermaid is one engine of the Swift diagram family.
+[Swift-Diagrams](https://github.com/ThorFuchs/Swift-Diagrams) puts it and the
+other engines behind one API, and
+[Swift-Diagram-Gallery](https://github.com/ThorFuchs/Swift-Diagram-Gallery)
+shows them side by side. It and the other engines follow the same [engine
+package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md).
+
+| Package | What it is |
+| --- | --- |
+| [Swift-Diagrams](https://github.com/ThorFuchs/Swift-Diagrams) | One API for every engine below: a registry that finds the engine by fence or file extension, shared request, artwork and error types, and the adapters. Apps that show more than one kind of diagram depend on this. |
+| [Swift-PlantUML](https://github.com/ThorFuchs/Swift-PlantUML) | PlantUML diagrams, drawn by PlantUML's JavaScript build in JavaScriptCore with Graphviz from Swift-GraphViz. |
+| [Swift-GraphViz](https://github.com/ThorFuchs/Swift-GraphViz) | DOT graphs with all eight Graphviz layout engines, from a Rust port of Graphviz linked into the app. |
+| [Swift-Vega-Lite](https://github.com/ThorFuchs/Swift-Vega-Lite) | Vega-Lite charts from JSON, drawn in JavaScriptCore. |
+| [Swift-ECharts](https://github.com/ThorFuchs/Swift-ECharts) | Apache ECharts charts from JSON, drawn in JavaScriptCore. |
+| [Swift-AntV](https://github.com/ThorFuchs/Swift-AntV) | AntV G2 charts from JSON, drawn in JavaScriptCore. |
+| [Swift-VectorKit](https://github.com/ThorFuchs/Swift-VectorKit) | SVG to vector PDF and PNG without WebKit; the shared rendering core of the engines. |
+| [Swift-Diagram-Gallery](https://github.com/ThorFuchs/Swift-Diagram-Gallery) | A macOS demo app with every engine's examples side by side and a playground. |
+
+Beyond diagrams:
 
 | Package | Relationship |
 | --- | --- |
