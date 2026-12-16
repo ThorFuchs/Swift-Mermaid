@@ -196,6 +196,30 @@ function scopeIdentifiers(svg, prefix) {
   }
 }
 
+// Mermaid 12.3.0 measures an empty text line (two `<br/>` in a row, or the gap before an
+// event-modeling frame's inline data) as SVG text holding only U+200B and takes a 0×0 box
+// for "svg element not in render tree". WebKit's getBBox is 0×0 for such text, so give it
+// one line's height and no width, as Chrome does. Only that exact case is changed; see
+// Documentation/KNOWN-UPSTREAM-ISSUES.md.
+const ZERO_WIDTH_ONLY = /^​+$/;
+const nativeGetBBox = SVGGraphicsElement.prototype.getBBox;
+SVGGraphicsElement.prototype.getBBox = function (options) {
+  const box = nativeGetBBox.call(this, options);
+  if (box.width !== 0 || box.height !== 0 || !(this instanceof SVGTextElement) ||
+      !this.isConnected || !ZERO_WIDTH_ONLY.test(this.textContent)) {
+    return box;
+  }
+  const probe = this.cloneNode(true);
+  const walker = document.createTreeWalker(probe, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    node.data = node.data.replace(/​/g, 'X');
+  }
+  this.parentNode.insertBefore(probe, this.nextSibling);
+  const line = nativeGetBBox.call(probe);
+  probe.remove();
+  return new DOMRect(box.x, line.y, 0, line.height);
+};
+
 // Mermaid and its layout libraries call Math.random; reseed it before every render.
 let randomState = 0;
 Math.random = function () {

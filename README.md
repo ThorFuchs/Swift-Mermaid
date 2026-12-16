@@ -14,7 +14,13 @@ offscreen WebKit view; the SwiftUI view draws the resulting PDF natively.
 
 These examples are rendered with `MermaidView`. Explore them interactively in
 the [macOS gallery app](Examples/MermaidGallery/README.md), or open the source
-for any diagram below.
+for any diagram below. The [example catalogue](Examples/Catalog/README.md) has
+simple, advanced and showcase examples for all 32 diagram types.
+
+The gallery and catalogue sources style themselves with `%%{init}%%`
+directives, front matter, `classDef` and theme CSS. Swift-Mermaid ignores theme
+settings in the source by default, so render them with the theme unlocked:
+`MermaidRenderOptions(lockTheme: false)` or `MermaidView(source).themeLocked(false)`.
 
 | | |
 | :--- | :--- |
@@ -181,7 +187,9 @@ in its context menu. VoiceOver reads the diagram source. A rejected diagram
 shows its source and a reason. The gallery exercises 32 diagram types with the bundled Mermaid version;
 individual features and other syntax are not exhaustively tested. Some diagram
 types are experimental or beta in Mermaid. External plugins such as ZenUML are
-not bundled.
+not bundled. Bugs in the bundled Mermaid version that affect rendering, with
+their workarounds, are listed in
+[Known upstream issues](Documentation/KNOWN-UPSTREAM-ISSUES.md).
 SVG export is Mermaid output, not a general-purpose sanitized HTML fragment;
 apply appropriate policies before embedding it in another context.
 Artwork has a transparent background. Dark-theme artwork is intended for a

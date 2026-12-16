@@ -33,7 +33,7 @@ jobs:
       - name: Check JSON manifests
         run: >-
           python3 -c 'import json, sys; [json.load(open(p, encoding="utf-8")) for p in sys.argv[1:]]'
-          Upstream.json Licenses/third-party.json Scripts/upstream/package.json Scripts/upstream/package-lock.json
+          Upstream.json Licenses/third-party.json Scripts/upstream/package.json Scripts/upstream/package-lock.json Examples/Catalog/catalog.json
 
   apple:
     name: Apple platforms / Xcode 27.2

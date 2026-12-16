@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.1 (2026-12-14)
+
+### Added
+
+- An example catalogue in `Examples/Catalog`: 96 original examples, a simple,
+  an advanced and a showcase example for each of the 32 diagram types of the
+  bundled Mermaid, listed in `catalog.json`. Tests check the manifest and
+  render every example on macOS. Swift-Diagram-Gallery copies the catalogue at
+  build time.
+- [Known upstream issues](Documentation/KNOWN-UPSTREAM-ISSUES.md): bugs in the
+  bundled Mermaid 12.3.0 that affect rendering, with reproductions and
+  workarounds.
+
+### Changed
+
+- The README and the styling guide say that the gallery and catalogue sources
+  style themselves and need `lockTheme: false` or `.themeLocked(false)`.
+
+### Fixed
+
+- On Apple platforms, text with an empty line no longer fails with "svg
+  element not in render tree": event modeling frames with inline data
+  (`{ ... }`) and sequence messages or other measured labels with two `<br/>`
+  in a row. Mermaid 12.3.0 measures an empty line as a zero-width space, which
+  WebKit measures as 0×0; the page script now gives such a line one line's
+  height. See [known upstream issues](Documentation/KNOWN-UPSTREAM-ISSUES.md).
+
 ## 0.4.0 (2026-12-13)
 
 ### Breaking changes
