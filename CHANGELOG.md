@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 (2026-12-19)
+
+- The package depends on
+  [Swift-DiagramKit](https://github.com/ThorFuchs/Swift-DiagramKit) 0.2 or
+  later and links its `DiagramKitWeb` product, the shared browser layer of the
+  engine portfolio. Rendering and the public API are unchanged.
+
 ## 0.4.1 (2026-12-14)
 
 ### Added
