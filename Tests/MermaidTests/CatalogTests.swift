@@ -17,7 +17,7 @@ extension WebKitTestSuite {
     struct Example {
         let type: String
         let file: String
-        let tier: String
+        let tier: String?
         let darkSafe: Bool
     }
 
@@ -38,11 +38,12 @@ extension WebKitTestSuite {
                 #expect((type[key] as? String)?.isEmpty == false, "\(id) has a \(key)")
             }
             let examples = try #require(type["examples"] as? [[String: Any]], "\(id) has examples")
-            #expect(examples.compactMap { $0["tier"] as? String } == tiers, "\(id) has one example per tier, in order")
+            #expect(examples.prefix(tiers.count).compactMap { $0["tier"] as? String } == tiers, "\(id) has one example per tier, in order")
+            #expect(examples.dropFirst(tiers.count).allSatisfy { $0["tier"] == nil }, "\(id) lists its variations after the tiers")
             for example in examples {
                 let file = try #require(example["file"] as? String)
-                let tier = try #require(example["tier"] as? String)
-                #expect(file.hasPrefix("\(id)/\(tier)-") && file.hasSuffix(".mmd"), "\(file) is named <type>/<tier>-<slug>.mmd")
+                let tier = example["tier"] as? String
+                #expect(file.hasPrefix("\(id)/\(tier ?? "variation")-") && file.hasSuffix(".mmd"), "\(file) is named <type>/<tier>-<slug>.mmd")
                 #expect((example["title"] as? String)?.isEmpty == false, "\(file) has a title")
                 #expect((example["summary"] as? String)?.isEmpty == false, "\(file) has a summary")
                 let features = example["features"] as? [String] ?? []
