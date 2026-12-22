@@ -1222,7 +1222,7 @@
             "key-value entries",
             "min and max"
           ],
-          "darkSafe": true
+          "darkSafe": false
         }
       ]
     },
