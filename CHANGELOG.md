@@ -2,9 +2,19 @@
 
 ## Unreleased
 
+### Added
+
 - The example catalogue grows from 96 to 120 diagrams. After its three tiers a
   type can list variations, entries without a `tier` key; 24 of them cover
   further syntax and looks of the Mermaid documentation, all original.
+
+### Fixed
+
+- Labels in the SVG no longer lose their last letters when the reader's font is
+  wider than the one they were measured with, for example without SF Pro. The
+  HTML labels' `foreignObject` elements now have `overflow="visible"`, so a wide
+  label reaches slightly past its box. The output revision is 3, so stored
+  artwork is drawn again.
 
 ## 0.4.2 (2026-12-19)
 

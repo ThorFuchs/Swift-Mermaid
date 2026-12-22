@@ -27,6 +27,46 @@ extension WebKitTestSuite {
         #expect(result["handlers"] as? Int == 0)
     }
 
+    /// Shows the SVG with a font wider than the measured one, as a reader without SF Pro may, and
+    /// hit-tests the last letter of every label: a clipped letter isn't there to be hit.
+    @Test func labelsStayCompleteInAWiderFont() async throws {
+        let page = try #require(Bundle.module.url(forResource: "render", withExtension: "html"))
+        let host = WebRenderHost(page: page, readAccess: page.deletingLastPathComponent())
+        let source = """
+        flowchart LR
+            A[Grind the beans] --> B{Water boiling?}
+            B -->|Not yet| A
+            B -->|Yes| C[Enjoy the coffee]
+        """
+        let probe = """
+        const labels = Array.from(document.querySelectorAll('#box foreignObject')).filter(box => box.textContent.trim());
+        for (const label of labels) {
+          for (const element of label.querySelectorAll('*')) { element.style.setProperty('font-family', 'Verdana', 'important'); }
+        }
+        const clipped = [];
+        let wider = 0;
+        for (const label of labels) {
+          const range = document.createRange();
+          range.selectNodeContents(document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode());
+          const text = range.getBoundingClientRect();
+          if (text.right > label.getBoundingClientRect().right + 2) { wider += 1; }
+          if (!label.contains(document.elementFromPoint(text.right - 1, text.top + text.height / 2))) { clipped.push(label.textContent); }
+        }
+        return { labels: labels.length, wider: wider, clipped: clipped.join(', ') };
+        """
+        let result = try await host.exclusive { view in
+            let options: [String: Any] = ["id": "labels", "theme": "default", "fontFamily": MermaidRenderer.fontFamily, "lockTheme": true]
+            let rendered = try await host.call(view, "return await window.renderMermaid(source, options);", arguments: ["source": source, "options": options], timeout: .seconds(30))
+            #expect(rendered["error"] == nil)
+            let svg = try #require(rendered["svg"] as? String)
+            #expect(svg.components(separatedBy: "<foreignObject").count == svg.components(separatedBy: "overflow=\"visible\"").count)
+            return try await host.call(view, probe, arguments: [:], timeout: .seconds(10))
+        }
+        #expect(result["labels"] as? Int == 5)
+        #expect((result["wider"] as? Int ?? 0) > 0, "the substitute font must be wider for this test to mean anything")
+        #expect(result["clipped"] as? String == "")
+    }
+
     @Test func javascriptTimeoutReleasesTheHost() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

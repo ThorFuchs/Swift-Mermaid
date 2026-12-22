@@ -196,6 +196,15 @@ function scopeIdentifiers(svg, prefix) {
   }
 }
 
+// HTML labels sit in foreignObject boxes measured with this system's fonts, and browsers clip
+// foreignObject by default. Where the SVG is shown with a wider substitute font, the label must
+// reach past its box instead of losing its last letters.
+function showWholeLabels(svg) {
+  for (const box of Array.from(svg.querySelectorAll('foreignObject'))) {
+    if (!box.hasAttribute('overflow')) { box.setAttribute('overflow', 'visible'); }
+  }
+}
+
 // Mermaid 12.3.0 measures an empty text line (two `<br/>` in a row, or the gap before an
 // event-modeling frame's inline data) as SVG text holding only U+200B and takes a 0×0 box
 // for "svg element not in render tree". WebKit's getBBox is 0×0 for such text, so give it
@@ -261,6 +270,7 @@ window.renderMermaid = async function (source, options) {
   const el = box.querySelector('svg');
   if (!el) { return { error: { message: 'no diagram produced' } }; }
   scopeIdentifiers(el, id);
+  showWholeLabels(el);
   const vb = el.viewBox && el.viewBox.baseVal;
   if (vb && vb.width > 0 && vb.height > 0) {
     el.setAttribute('width', String(Math.ceil(vb.width)));
