@@ -68,6 +68,16 @@ When diagrams are inlined into the same HTML page, give each a distinct
 prefix from a digest of the source and options, so different diagrams get
 different prefixes. IDs don't matter when the SVG is used as an `<img>` source.
 
+## Publish SVG for other systems
+
+Labels are measured with the fonts of the system that renders, and the SVG
+names fonts without embedding them. The default stack starts with the system
+font, so a reader on another system sees a substitute. A wider substitute makes
+a label reach slightly past its box, but no letter is cut off as long as the
+label stays inside the drawing. For an exact fit, set
+``MermaidThemeVariables/fontFamily`` to a font that you also deliver with the
+page. The PDF embeds its fonts and isn't affected.
+
 ## Rely on reproducible output
 
 Rendering is deterministic: the same source and options produce byte-identical
