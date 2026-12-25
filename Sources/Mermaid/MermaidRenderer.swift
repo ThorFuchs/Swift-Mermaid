@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import CoreGraphics
 import CryptoKit
+import DiagramKitWeb
 import Foundation
 
 /// Renders Mermaid source into vector PDF and SVG artwork.
@@ -405,6 +406,7 @@ import Foundation
     /// Runs `renderMermaid` on the page and creates the PDF of the measured SVG.
     private func drawArtwork(_ job: Job, in view: WebRenderHost.View) async throws -> Artwork {
         let options = try engineOptions(job)
+        if job.options.look == .notebook { try await loadNotebook(in: view) }
         let r = try await host.call(view, "return await window.renderMermaid(source, options);",
                                     arguments: ["source": job.source, "options": options], timeout: .seconds(30))
         if let message = r["optionsError"] as? String { throw MermaidError.invalidOptions(message) }
@@ -416,22 +418,34 @@ import Foundation
         return Artwork(pdf: pdf, svg: svg, size: CGSize(width: w, height: h), engineVersion: Self.engineVersion)
     }
 
+    /// Defines `rough` and `DiagramKitNotebook` in the page, unless it has them.
+    private func loadNotebook(in view: WebRenderHost.View) async throws {
+        let loaded = try await host.call(view, "return { ready: typeof DiagramKitNotebook === 'object' };", arguments: [:], timeout: .seconds(30))
+        guard loaded["ready"] as? Bool != true else { return }
+        let rough = try WebNotebook.script("rough.js"), notebook = try WebNotebook.script("notebook.js")
+        // The scripts become the body of a function, where `var rough` alone would stay local.
+        let body = rough + "\nglobalThis.rough = rough;\n" + notebook + "\nreturn { ready: true };"
+        _ = try await host.call(view, body, arguments: [:], timeout: .seconds(30))
+    }
+
     /// The options object passed to `renderMermaid` in `render.js`.
     private func engineOptions(_ job: Job) throws -> [String: Any] {
         let options = job.options
+        let fontFamily = options.look == .notebook ? "\(WebNotebook.fontFamily), \(Self.fontFamily)" : Self.fontFamily
         var result: [String: Any] = [
             "id": job.prefix,
             "theme": options.theme.engineName,
-            "fontFamily": Self.fontFamily,
+            "fontFamily": fontFamily,
             "lockTheme": options.lockTheme,
         ]
         if case .custom(let variables) = options.theme {
-            let engine = try variables.engineVariables(defaultFontFamily: Self.fontFamily)
+            let engine = try variables.engineVariables(defaultFontFamily: fontFamily)
             result["themeVariables"] = engine
             result["fontFamily"] = engine["fontFamily"]
             if let darkMode = variables.darkMode { result["darkMode"] = darkMode }
         }
         if !options.htmlLabels { result["htmlLabels"] = false }
+        if options.look == .notebook { result["notebook"] = true }
         return result
     }
 

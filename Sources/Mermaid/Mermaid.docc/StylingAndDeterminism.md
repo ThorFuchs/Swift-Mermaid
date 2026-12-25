@@ -46,6 +46,16 @@ document has the app's style. Other settings in the source, such as layout
 options, still apply. Set `lockTheme` to `false`, or use
 ``MermaidView/themeLocked(_:)``, for diagrams that should style themselves.
 
+Set ``MermaidRenderOptions/look`` to `.notebook` to draw every diagram type
+with wavering lines and hatched areas on the same layout, in the system's
+handwriting font, Noteworthy, unless a custom theme names another font. Areas
+stay plain where hatching would harm reading, such as under light text:
+
+```swift
+var options = MermaidRenderOptions()
+options.look = .notebook
+```
+
 The diagrams of the gallery app and the example catalogue in the package
 repository (`Examples/MermaidGallery` and `Examples/Catalog`) style themselves
 with `%%{init}%%` directives, front matter, `classDef` and theme CSS. With the

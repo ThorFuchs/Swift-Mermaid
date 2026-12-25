@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import CryptoKit
+import DiagramKitWeb
 import Foundation
 
 /// Options that control how ``MermaidRenderer`` renders a diagram.
@@ -46,6 +47,15 @@ public struct MermaidRenderOptions: Hashable, Sendable {
     /// labels. Markdown formatting and line wrapping in labels are more limited
     /// as SVG text. Event modeling diagrams always use HTML labels.
     public var htmlLabels: Bool
+    /// Whether lines and areas are exact or drawn as in a notebook. Defaults to `.normal`.
+    ///
+    /// The notebook look draws wavering lines and hatched areas on the same
+    /// layout, for every diagram type, in the system's handwriting font,
+    /// Noteworthy, unless a custom theme names another
+    /// (``MermaidThemeVariables/fontFamily``). Areas stay plain where hatching
+    /// would harm reading, such as under light text. Mermaid's own `look`
+    /// setting in the source has no effect on such a diagram.
+    public var look: DiagramLook = .normal
 
     /// Creates render options.
     /// - Parameters:
@@ -76,6 +86,7 @@ public struct MermaidRenderOptions: Hashable, Sendable {
     /// The options without the ID prefix, in a stable textual form.
     var digest: String {
         "v1|theme=\(theme.digest)|lock=\(lockTheme)|html=\(htmlLabels)"
+            + (look == .notebook ? "|look=notebook.\(WebNotebook.version)" : "")
     }
 
     /// The ID prefix used for `source`, after validation.

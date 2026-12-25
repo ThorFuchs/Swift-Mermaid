@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `MermaidRenderOptions.look = .notebook` draws diagrams of every type as in a notebook: wavering lines
+  and hatched areas on the same layout, with text in the system's handwriting
+  font, Noteworthy, unless a custom theme names another font. The lines come from
+  rough.js in Swift-DiagramKit (`WebNotebook`). The default, `.normal`, draws
+  as before, with the same SVG, IDs and cache keys.
+
 ## 0.4.3 (2026-12-22)
 
 ### Added

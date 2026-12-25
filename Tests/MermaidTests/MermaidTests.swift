@@ -1,4 +1,5 @@
 import CoreGraphics
+import DiagramKitWeb
 import Foundation
 @testable import Mermaid
 import PDFKit
@@ -24,6 +25,28 @@ extension WebKitTestSuite {
         #expect(art.pdf.starts(with: Array("%PDF".utf8)))
         #expect(art.size.width > 40 && art.size.height > 20)
         #expect(art.page != nil)
+    }
+
+    @Test(arguments: diagrams) func drawsEveryTypeAsInANotebook(_ source: String) async throws {
+        var options = MermaidRenderOptions(theme: .custom(MermaidThemeVariables(fontFamily: "Helvetica")), idPrefix: "fixed")
+        let exact = try await renderer.render(source, options: options)
+        options.look = .notebook
+        let art = try await renderer.render(source, options: options)
+        #expect(art.svg != exact.svg && art.size == exact.size, "the layout stays")
+        #expect(art.svg.contains("!important") && XMLParser(data: Data(art.svg.utf8)).parse())
+        #expect(art.pdf.starts(with: Array("%PDF".utf8)) && art.page != nil)
+        let again = try await MermaidRenderer().render(source, options: options)
+        #expect(again.svg == art.svg, "deterministic")
+    }
+
+    @Test func theNotebookLookUsesHandwritingAndKeepsArrowheads() async throws {
+        var options = MermaidRenderOptions()
+        options.look = .notebook
+        let art = try await renderer.render("%%{init: {'look': 'handDrawn'}}%%\ngraph LR\n  A[Start] --> B[Done]", options: options)
+        #expect(art.svg.contains(WebNotebook.fontFamily) && art.svg.contains("marker-end:url(#"))
+        #expect(PDFDocument(data: art.pdf)?.page(at: 0)?.string?.contains("Start") == true, "text stays text")
+        let exact = try await renderer.render("graph LR\n  A[Start] --> B[Done]")
+        #expect(!exact.svg.contains(WebNotebook.fontFamily))
     }
 
     @Test func invalidSourceIsAParseError() async {
