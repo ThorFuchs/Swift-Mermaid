@@ -5,6 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
 <style>
   html, body { margin: 0; padding: 0; background: transparent; }
+  /* Gantt and other charts fill the width of the page. The page grows for wide diagrams, so a fixed
+     width keeps one diagram from changing the next. */
+  body { width: 1200px; }
   #box { position: absolute; left: 4px; top: 4px; display: inline-block; }
   #box svg { display: block; }
 </style>

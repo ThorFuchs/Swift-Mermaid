@@ -49,6 +49,17 @@ extension WebKitTestSuite {
         #expect(!exact.svg.contains(WebNotebook.fontFamily))
     }
 
+    @Test func aWideDiagramDoesNotChangeTheNextGanttChart() async throws {
+        let gantt = Self.diagrams[5]
+        let options = MermaidRenderOptions(idPrefix: "fixed")
+        let fresh = try await MermaidRenderer().render(gantt, options: options)
+        let used = MermaidRenderer()
+        let wide = try await used.render("graph LR\n  " + (0..<30).map { "N\($0)[Step \($0)]" }.joined(separator: " --> "))
+        #expect(wide.size.width > 1300)
+        let next = try await used.render(gantt, options: options)
+        #expect(next.size == fresh.size && next.svg == fresh.svg)
+    }
+
     @Test func invalidSourceIsAParseError() async {
         await #expect(throws: MermaidError.self) { try await renderer.render("graph TD\n  A -->") }
         do { _ = try await renderer.render("this is not mermaid") } catch MermaidError.parse(let diagnostic) {
