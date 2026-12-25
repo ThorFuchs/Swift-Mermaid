@@ -9,8 +9,7 @@ let package = Package(
         .library(name: "Mermaid", targets: ["Mermaid"]),
     ],
     dependencies: [
-        // TODO: the first Swift-DiagramKit release with WebNotebook, before this is merged.
-        .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", branch: "claude/project-thread-skdj3g"),
+        .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", from: "0.3.4"),
     ],
     targets: [
         .target(
