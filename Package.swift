@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "Mermaid", targets: ["Mermaid"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", from: "0.2.0"),
+        .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", from: "0.3.4"),
     ],
     targets: [
         .target(

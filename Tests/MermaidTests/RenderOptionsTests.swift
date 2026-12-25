@@ -41,6 +41,7 @@ import Testing
             MermaidRenderOptions(idPrefix: "fig"),
             MermaidRenderOptions(lockTheme: false),
             MermaidRenderOptions(htmlLabels: false),
+            { var options = MermaidRenderOptions(); options.look = .notebook; return options }(),
         ]
         let keys = try variants.map { try MermaidRenderer.key(composed, $0) }
         #expect(Set(keys).count == variants.count)

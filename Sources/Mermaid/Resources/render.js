@@ -48,7 +48,62 @@ function configure(options) {
     if (!htmlLabels) { config.journey = { textPlacement: 'tspan' }; }
     config.secure.push('htmlLabels');
   }
+  if (flag(options.notebook)) {
+    // Mermaid's own hand-drawn look would be drawn over a second time.
+    config.secure.push('look');
+  }
   mermaid.initialize(config);
+}
+
+const SHAPES = 'path, rect, circle, ellipse, line, polyline, polygon';
+const DEFINITIONS = 'defs, clipPath, mask, pattern, marker, symbol, filter';
+const PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'fill-opacity', 'stroke-opacity',
+  'fill-rule', 'marker-start', 'marker-mid', 'marker-end'];
+
+// Whether a computed color is nearly white and visible.
+function isLight(color) {
+  const c = (/^rgba?\(([^)]*)\)/.exec(color) || ['', ''])[1].split(/[\s,/]+/).map(Number);
+  return c.length >= 3 && c[3] !== 0 && 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 0.86 * 255;
+}
+
+// Replaces the drawing in `box` by one with its shapes redrawn as if by hand (Swift-DiagramKit's
+// notebook.js). That script reads paint from the shapes, and Mermaid keeps it in a stylesheet, so
+// each shape first gets its computed paint. All of it is read before any is written, because a
+// written one changes what later shapes inherit.
+function drawAsNotebook(box, el) {
+  const shapes = Array.from(el.querySelectorAll(SHAPES)).filter(function (shape) { return !shape.closest(DEFINITIONS); });
+  const paints = shapes.map(function (shape) {
+    const computed = getComputedStyle(shape);
+    if (computed.display === 'none' || computed.visibility === 'hidden') { return null; }
+    return PAINT.map(function (name) {
+      return computed.getPropertyValue(name).replace(/"/g, '').replace(/([\d.])px/g, '$1');
+    });
+  });
+  // Light labels and icons can be read only on plain areas.
+  const plainFills = Array.from(el.querySelectorAll('text, tspan, foreignObject *')).some(function (label) {
+    const computed = getComputedStyle(label);
+    return label.textContent.trim() !== '' && isLight(label instanceof SVGElement ? computed.fill : computed.color);
+  }) || shapes.some(function (shape) {
+    const computed = getComputedStyle(shape);
+    return shape.ownerSVGElement !== el && (isLight(computed.fill) || isLight(computed.stroke));
+  });
+  shapes.forEach(function (shape, index) {
+    PAINT.forEach(function (name, i) {
+      shape.style.removeProperty(name);
+      if (paints[index]) {
+        shape.setAttribute(name, paints[index][i]);
+      } else {
+        shape.removeAttribute(name);
+      }
+    });
+    if (!paints[index]) { shape.setAttribute('display', 'none'); }
+  });
+  const markup = DiagramKitNotebook.sketch(new XMLSerializer().serializeToString(el), { important: true, plainFills: plainFills });
+  const drawn = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
+  if (drawn.localName !== 'svg') { throw new Error('the notebook look returned no SVG'); }
+  const result = document.importNode(drawn, true);
+  box.replaceChildren(result);
+  return result;
 }
 
 // Returns one entry per code point of Mermaid's cleaned text, with its position in the
@@ -247,7 +302,7 @@ function clearScratch(id) {
   }
 }
 
-// options: { id, theme, themeVariables, darkMode, fontFamily, lockTheme, htmlLabels }
+// options: { id, theme, themeVariables, darkMode, fontFamily, lockTheme, htmlLabels, notebook }
 window.renderMermaid = async function (source, options) {
   const box = document.getElementById('box');
   box.textContent = '';
@@ -267,7 +322,7 @@ window.renderMermaid = async function (source, options) {
     box.textContent = '';
     return { error: diagnostic(e, source) };
   }
-  const el = box.querySelector('svg');
+  let el = box.querySelector('svg');
   if (!el) { return { error: { message: 'no diagram produced' } }; }
   scopeIdentifiers(el, id);
   showWholeLabels(el);
@@ -278,6 +333,7 @@ window.renderMermaid = async function (source, options) {
     el.style.maxWidth = 'none';
   }
   await document.fonts.ready;
+  if (flag(options.notebook)) { el = drawAsNotebook(box, el); }
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, width: Math.ceil(r.width), height: Math.ceil(r.height),
            svg: new XMLSerializer().serializeToString(el) };
