@@ -60,10 +60,53 @@ const DEFINITIONS = 'defs, clipPath, mask, pattern, marker, symbol, filter';
 const PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'fill-opacity', 'stroke-opacity',
   'fill-rule', 'marker-start', 'marker-mid', 'marker-end'];
 
-// Whether a computed color is nearly white and visible.
-function isLight(color) {
+// The lightness of a computed color from 0 to 1, or undefined for an invisible one and for a gradient.
+function lightnessOf(color) {
   const c = (/^rgba?\(([^)]*)\)/.exec(color) || ['', ''])[1].split(/[\s,/]+/).map(Number);
-  return c.length >= 3 && c[3] !== 0 && 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 0.86 * 255;
+  return c.length >= 3 && c[3] !== 0 ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : undefined;
+}
+
+// Whether the drawing is meant for dark paper, and whether its labels and icons can be read only on
+// plain areas, because they are as light or as dark as the paper. Mermaid's SVG has no background.
+// Where the theme doesn't say either, light text that stands on no area can only be meant for dark paper.
+function readPaper(el, shapes) {
+  const labels = [];
+  const add = function (element, color) {
+    const lightness = lightnessOf(color);
+    if (lightness !== undefined) { labels.push({ element: element, lightness: lightness }); }
+  };
+  el.querySelectorAll('text, tspan, foreignObject *').forEach(function (label) {
+    const hasWords = Array.from(label.childNodes).some(function (node) { return node.nodeType === 3 && node.data.trim() !== ''; });
+    if (!hasWords || label.closest(DEFINITIONS)) { return; }
+    const computed = getComputedStyle(label);
+    if (computed.display === 'none' || computed.visibility === 'hidden') { return; }
+    add(label, label instanceof SVGElement ? computed.fill : computed.color);
+  });
+  const areas = [];
+  shapes.forEach(function (shape) {
+    const computed = getComputedStyle(shape);
+    if (computed.display === 'none' || computed.visibility === 'hidden') { return; }
+    if (shape.ownerSVGElement !== el) {
+      add(shape, computed.fill);
+      add(shape, computed.stroke);
+    } else if (computed.fill !== 'none' && lightnessOf(computed.fill) !== undefined && !/^(line|polyline)$/.test(shape.localName)) {
+      areas.push(shape);
+    }
+  });
+  const isOnArea = function (label) {
+    const a = label.element.getBoundingClientRect();
+    return areas.some(function (area) {
+      const b = area.getBoundingClientRect();
+      return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    });
+  };
+  const config = mermaid.mermaidAPI.getConfig();
+  const isDark = config.theme === 'dark' || config.darkMode === true ||
+    labels.some(function (label) { return label.lightness > 0.86 && !isOnArea(label); });
+  return {
+    paper: isDark ? 'dark' : 'light',
+    plainFills: labels.some(function (label) { return isDark ? label.lightness < 0.3 : label.lightness > 0.86; }),
+  };
 }
 
 // Replaces the drawing in `box` by one with its shapes redrawn as if by hand (Swift-DiagramKit's
@@ -79,14 +122,7 @@ function drawAsNotebook(box, el) {
       return computed.getPropertyValue(name).replace(/"/g, '').replace(/([\d.])px/g, '$1');
     });
   });
-  // Light labels and icons can be read only on plain areas.
-  const plainFills = Array.from(el.querySelectorAll('text, tspan, foreignObject *')).some(function (label) {
-    const computed = getComputedStyle(label);
-    return label.textContent.trim() !== '' && isLight(label instanceof SVGElement ? computed.fill : computed.color);
-  }) || shapes.some(function (shape) {
-    const computed = getComputedStyle(shape);
-    return shape.ownerSVGElement !== el && (isLight(computed.fill) || isLight(computed.stroke));
-  });
+  const options = Object.assign({ important: true }, readPaper(el, shapes));
   shapes.forEach(function (shape, index) {
     PAINT.forEach(function (name, i) {
       shape.style.removeProperty(name);
@@ -98,7 +134,7 @@ function drawAsNotebook(box, el) {
     });
     if (!paints[index]) { shape.setAttribute('display', 'none'); }
   });
-  const markup = DiagramKitNotebook.sketch(new XMLSerializer().serializeToString(el), { important: true, plainFills: plainFills });
+  const markup = DiagramKitNotebook.sketch(new XMLSerializer().serializeToString(el), options);
   const drawn = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
   if (drawn.localName !== 'svg') { throw new Error('the notebook look returned no SVG'); }
   const result = document.importNode(drawn, true);
