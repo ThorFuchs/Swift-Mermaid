@@ -49,7 +49,8 @@ options, still apply. Set `lockTheme` to `false`, or use
 Set ``MermaidRenderOptions/look`` to `.notebook` to draw every diagram type
 with wavering lines and hatched areas on the same layout, in the system's
 handwriting font, Noteworthy, unless a custom theme names another font. Areas
-stay plain where hatching would harm reading, such as under light text:
+stay plain where hatching would harm reading, such as under text that is
+as light or as dark as the paper:
 
 ```swift
 var options = MermaidRenderOptions()

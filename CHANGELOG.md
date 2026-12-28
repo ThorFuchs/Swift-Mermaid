@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2026-12-28)
+
+- The notebook look hatches areas in dark themes too. Before, any light label kept every area plain.
+- Areas side by side, such as the slices of a pie, are all hatched or all plain.
+  Before, light slices stayed plain among hatched ones. Needs Swift-DiagramKit 0.3.6.
+
 ## 0.5.0 (2026-12-26)
 
 - `MermaidRenderOptions.look = .notebook` draws diagrams of every type as in a notebook: wavering lines

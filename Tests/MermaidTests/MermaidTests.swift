@@ -49,6 +49,23 @@ extension WebKitTestSuite {
         #expect(!exact.svg.contains(WebNotebook.fontFamily))
     }
 
+    /// The hatching is the only part that is drawn 1.4 points wide.
+    @Test func darkThemesAreHatchedAndSlicesAreAlike() async throws {
+        let pie = "pie\n  \"Research\" : 845\n  \"Build\" : 443\n  \"Meet\" : 300"
+        func hatched(darkMode: Bool, text: String, pie1: String) async throws -> Int {
+            let variables = MermaidThemeVariables(darkMode: darkMode, primaryTextColor: text, textColor: text, additional: [
+                "pie1": pie1, "pie2": "#34C759", "pie3": "#FF8D28", "pieSectionTextColor": text,
+            ])
+            var options = MermaidRenderOptions(theme: .custom(variables))
+            options.look = .notebook
+            return try await renderer.render(pie, options: options).svg.matches(of: /stroke-width: ?1\.4!important/).count
+        }
+        // Three slices and their keys in the legend.
+        #expect(try await hatched(darkMode: true, text: "#F2F2F7", pie1: "#0088FF") == 6)
+        #expect(try await hatched(darkMode: false, text: "#1C1C1E", pie1: "#0088FF") == 6)
+        #expect(try await hatched(darkMode: false, text: "#1C1C1E", pie1: "#ECECFF") == 0, "a light slice keeps all plain")
+    }
+
     @Test func aWideDiagramDoesNotChangeTheNextGanttChart() async throws {
         let gantt = Self.diagrams[5]
         let options = MermaidRenderOptions(idPrefix: "fixed")
